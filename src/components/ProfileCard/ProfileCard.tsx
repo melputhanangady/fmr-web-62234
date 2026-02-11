@@ -7,9 +7,10 @@ interface ProfileCardProps {
   onPass: () => void;
   loading?: boolean;
   onExpand?: () => void;
+  isPassed?: boolean;
 }
 
-const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading = false, onExpand }) => {
+const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading = false, onExpand, isPassed = false }) => {
   const [currentPhotoIndex, setCurrentPhotoIndex] = useState(0);
 
   const nextPhoto = () => {
@@ -26,11 +27,11 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
 
   return (
     <div 
-      className="relative w-full max-w-sm mx-auto bg-white rounded-2xl shadow-2xl overflow-hidden cursor-pointer lg:hover:shadow-3xl transition-all duration-500 ease-in-out"
+      className="profile-card-modern relative w-full max-w-md mx-auto cursor-pointer animate-scale-in hover-lift transition-smooth"
       onClick={onExpand}
     >
       {/* Photo carousel */}
-      <div className="relative h-96 bg-gray-200">
+      <div className="profile-image-wrapper relative min-h-[18rem] h-[20rem] bg-muted">
         {user.photos.length > 0 ? (
           <>
             <img
@@ -41,12 +42,14 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
             
             {/* Photo indicators */}
             {user.photos.length > 1 && (
-              <div className="absolute top-4 left-4 flex space-x-2">
+              <div className="absolute top-4 left-4 flex space-x-2 z-10 animate-fade-in-down">
                 {user.photos.map((_, index) => (
                   <div
                     key={index}
-                    className={`w-2 h-2 rounded-full ${
-                      index === currentPhotoIndex ? 'bg-white' : 'bg-white/50'
+                    className={`w-2 h-2 rounded-full transition-all duration-300 ${
+                      index === currentPhotoIndex 
+                        ? 'bg-white shadow-lg scale-125' 
+                        : 'bg-white/50 hover:bg-white/75'
                     }`}
                   />
                 ))}
@@ -57,69 +60,73 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
             {user.photos.length > 1 && (
               <>
                 <button
-                  onClick={prevPhoto}
-                  className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors"
+                  onClick={(e) => { e.stopPropagation(); prevPhoto(); }}
+                  className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white p-3 rounded-full transition-smooth hover:scale-110 focus-visible-modern z-10 shadow-modern"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M15 19l-7-7 7-7" />
                   </svg>
                 </button>
                 <button
-                  onClick={nextPhoto}
-                  className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/30 text-white p-2 rounded-full transition-colors"
+                  onClick={(e) => { e.stopPropagation(); nextPhoto(); }}
+                  className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-white/20 hover:bg-white/40 backdrop-blur-sm text-white p-3 rounded-full transition-smooth hover:scale-110 focus-visible-modern z-10 shadow-modern"
                 >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
                   </svg>
                 </button>
               </>
             )}
+            
+            {/* Gradient overlay */}
+            <div className="profile-image-gradient" />
           </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gray-200">
-            <div className="text-center text-gray-500">
-              <svg className="w-16 h-16 mx-auto mb-4" fill="currentColor" viewBox="0 0 20 20">
+          <div className="relative w-full h-full bg-muted/80 text-muted-foreground">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 translate-y-0.5">
+              <svg className="w-16 h-16 shrink-0 block" fill="currentColor" viewBox="0 0 20 20" aria-hidden>
                 <path fillRule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clipRule="evenodd" />
               </svg>
-              <p>No photos</p>
+              <p className="text-sm font-medium m-0 leading-tight">No photos</p>
             </div>
           </div>
         )}
       </div>
 
       {/* Profile info */}
-      <div className="p-6">
+      <div className="profile-card-content p-6">
         <div className="flex items-center justify-between mb-4">
-          <h2 className="text-2xl font-bold text-gray-900">{user.name}</h2>
-          <span className="text-lg text-gray-600">{user.age}</span>
+          <h2 className="text-2xl font-bold text-foreground animate-fade-in-up">{user.name}</h2>
+          <span className="text-lg font-semibold text-primary animate-fade-in-up">{user.age}</span>
         </div>
 
-        <div className="flex items-center text-gray-600 mb-4">
-          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <div className="flex items-center text-muted-foreground mb-4 animate-fade-in-up">
+          <svg className="w-4 h-4 mr-2 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
           </svg>
-          <span>{user.city}</span>
+          <span className="font-medium">{user.city}</span>
         </div>
 
         {user.bio && (
-          <p className="text-gray-700 mb-4 leading-relaxed">{user.bio}</p>
+          <p className="text-foreground mb-4 leading-relaxed animate-fade-in-up">{user.bio}</p>
         )}
 
         {user.interests.length > 0 && (
-          <div className="mb-6">
-            <h3 className="text-sm font-semibold text-gray-900 mb-2">Interests</h3>
+          <div className="mb-6 animate-fade-in-up">
+            <h3 className="text-sm font-semibold text-foreground mb-3">Interests</h3>
             <div className="flex flex-wrap gap-2">
               {user.interests.slice(0, 6).map((interest, index) => (
                 <span
                   key={index}
-                  className="px-3 py-1 bg-primary-100 text-primary-700 rounded-full text-sm"
+                  className="px-3 py-1.5 bg-gradient-to-r from-primary/10 to-secondary/10 text-primary font-medium rounded-full text-sm border border-primary/20 hover:border-primary/40 transition-smooth"
+                  style={{ animationDelay: `${index * 0.05}s` }}
                 >
                   {interest}
                 </span>
               ))}
               {user.interests.length > 6 && (
-                <span className="px-3 py-1 bg-gray-100 text-gray-600 rounded-full text-sm">
+                <span className="px-3 py-1.5 bg-muted text-muted-foreground rounded-full text-sm border border-border">
                   +{user.interests.length - 6} more
                 </span>
               )}
@@ -127,20 +134,26 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
           </div>
         )}
 
-            {/* Action buttons */}
-            <div className="flex space-x-4">
+            {/* Enhanced Action buttons */}
+            <div className="flex space-x-3">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
-                  onPass();
+                  if (!isPassed) {
+                    onPass();
+                  }
                 }}
-                disabled={loading}
-                className="flex-1 bg-gray-100 hover:bg-gray-200 disabled:bg-gray-300 text-gray-700 font-semibold py-3 px-6 rounded-full transition-colors duration-200 flex items-center justify-center"
+                disabled={loading || isPassed}
+                className={`flex-1 font-semibold py-3.5 px-6 rounded-xl transition-smooth flex items-center justify-center min-h-[48px] focus-visible-modern ${
+                  isPassed 
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed' 
+                    : 'bg-muted hover:bg-muted/80 text-foreground hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50'
+                }`}
               >
                 <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M6 18L18 6M6 6l12 12" />
                 </svg>
-                Pass
+                {isPassed ? 'Passed' : 'Pass'}
               </button>
 
               <button
@@ -149,7 +162,7 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
                   onLike();
                 }}
                 disabled={loading}
-                className="flex-1 bg-primary-500 hover:bg-primary-600 disabled:bg-gray-300 text-white font-semibold py-3 px-6 rounded-full transition-colors duration-200 flex items-center justify-center"
+                className="flex-1 btn-modern btn-modern-primary font-semibold py-3.5 px-6 rounded-xl flex items-center justify-center min-h-[48px] disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
@@ -159,9 +172,13 @@ const ProfileCard: React.FC<ProfileCardProps> = ({ user, onLike, onPass, loading
             </div>
 
             {/* Keyboard shortcuts hint */}
-            <div className="mt-4 text-center text-sm text-gray-500">
-              <p className="lg:hidden">Press <kbd className="px-2 py-1 bg-gray-100 rounded text-xs">J</kbd> to pass or <kbd className="px-2 py-1 bg-gray-100 rounded text-xs">L</kbd> to like</p>
-              <p className="hidden lg:block">Click anywhere to see more details</p>
+            <div className="mt-4 text-center text-sm text-muted-foreground animate-fade-in-up">
+              <p className="lg:hidden">
+                Press <kbd className="px-2 py-1 bg-muted border border-border rounded text-xs font-medium mx-1">J</kbd> to pass or <kbd className="px-2 py-1 bg-muted border border-border rounded text-xs font-medium mx-1">L</kbd> to like
+              </p>
+              <p className="hidden lg:block text-muted-foreground">
+                Click anywhere to see more details
+              </p>
             </div>
       </div>
     </div>

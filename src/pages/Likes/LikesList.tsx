@@ -170,13 +170,30 @@ const LikesList: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex items-center justify-center h-64">
-            <div className="text-center">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mx-auto mb-4"></div>
-              <p className="text-gray-600">Loading your likes...</p>
+      <div className="min-h-screen p-4 lg:p-6 gradient-subtle">
+        <div className="max-w-6xl mx-auto animate-fade-in-up">
+          {/* Header Skeleton */}
+          <div className="mb-8">
+            <div className="skeleton-card mb-4" style={{ height: '100px' }}>
+              <div className="p-6 space-y-3">
+                <div className="skeleton-text-long" style={{ width: '250px', height: '32px' }}></div>
+                <div className="skeleton-text-medium" style={{ width: '200px' }}></div>
+              </div>
             </div>
+          </div>
+          
+          {/* Cards Skeleton */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3, 4, 5, 6].map((i) => (
+              <div key={i} className="skeleton-card" style={{ height: '400px' }}>
+                <div className="skeleton h-48 rounded-t-xl"></div>
+                <div className="p-4 space-y-3">
+                  <div className="skeleton-text-medium" style={{ width: '150px' }}></div>
+                  <div className="skeleton-text-short" style={{ width: '100px' }}></div>
+                  <div className="skeleton-text-long"></div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>
@@ -185,147 +202,158 @@ const LikesList: React.FC = () => {
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="text-center py-12">
-            <div className="text-red-500 mb-4">
-              <Heart className="h-12 w-12 mx-auto" />
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Likes</h2>
-            <p className="text-gray-600 mb-4">{error}</p>
-            <Button onClick={() => window.location.reload()}>
-              Try Again
-            </Button>
-          </div>
+      <div className="min-h-screen gradient-subtle flex items-center justify-center px-4 animate-fade-in-up">
+        <div className="empty-state max-w-md w-full">
+          <div className="empty-state-icon animate-scale-in">💔</div>
+          <h2 className="empty-state-title animate-fade-in-up">Error Loading Likes</h2>
+          <p className="empty-state-description animate-fade-in-up">{error}</p>
+          <button
+            onClick={() => window.location.reload()}
+            className="empty-state-action animate-scale-in"
+          >
+            Try Again
+          </button>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <div className="flex items-center space-x-3 mb-4">
-            <Heart className="h-8 w-8 text-red-500" />
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900">Your Likes</h1>
-              <p className="text-gray-600">People you've liked but haven't matched with yet</p>
+    <div className="min-h-screen gradient-subtle p-4 lg:p-6">
+      <div className="max-w-6xl mx-auto animate-fade-in-up">
+        {/* Modern Header */}
+        <div className="mb-8 animate-fade-in-down">
+          <div className="modern-card p-6 mb-4">
+            <div className="flex items-center space-x-4 mb-4">
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-red-500 to-pink-500 flex items-center justify-center shadow-primary">
+                <Heart className="h-6 w-6 text-white fill-current" />
+              </div>
+              <div>
+                <h1 className="text-3xl lg:text-4xl font-bold text-foreground">Your Likes</h1>
+                <p className="text-muted-foreground text-lg mt-1">People you've liked but haven't matched with yet</p>
+              </div>
             </div>
-          </div>
-          
-          <div className="flex items-center space-x-4 text-sm text-gray-600">
-            <div className="flex items-center space-x-1">
-              <Users className="h-4 w-4" />
-              <span>{likedUsers.length} liked profiles</span>
-            </div>
-            <div className="flex items-center space-x-1">
-              <Heart className="h-4 w-4 text-red-500" />
-              <span>Waiting for mutual likes</span>
+            
+            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-muted">
+                <Users className="h-4 w-4 text-primary" />
+                <span className="font-medium">{likedUsers.length} liked {likedUsers.length === 1 ? 'profile' : 'profiles'}</span>
+              </div>
+              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-muted">
+                <Heart className="h-4 w-4 text-red-500 fill-current" />
+                <span className="font-medium">Waiting for mutual likes</span>
+              </div>
             </div>
           </div>
         </div>
 
         {likedUsers.length === 0 ? (
-          <div className="text-center py-12">
-            <div className="text-gray-400 mb-4">
-              <Heart className="h-16 w-16 mx-auto" />
-            </div>
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">No Likes Yet</h2>
-            <p className="text-gray-600 mb-6">
+          <div className="empty-state max-w-md mx-auto animate-fade-in-up">
+            <div className="empty-state-icon animate-scale-in">💔</div>
+            <h2 className="empty-state-title animate-fade-in-up">No Likes Yet</h2>
+            <p className="empty-state-description animate-fade-in-up">
               Start discovering people and like profiles you're interested in!
             </p>
-            <Button onClick={() => navigate('/discover')}>
+            <button
+              onClick={() => navigate('/discover')}
+              className="empty-state-action animate-scale-in"
+            >
               Start Discovering
-            </Button>
+            </button>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {likedUsers.map((user) => (
-              <Card key={user.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden hover:shadow-lg transition-all duration-300 flex flex-col h-full">
-                <CardContent className="p-0 flex flex-col h-full">
-                  {/* Profile Photo */}
-                  <div className="relative h-48 bg-gray-200">
-                    {user.photos && user.photos.length > 0 ? (
-                      <img
-                        src={user.photos[0]}
-                        alt={user.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gray-200">
-                        <Avatar className="h-16 w-16">
-                          <AvatarFallback className="bg-primary text-primary-foreground text-xl">
-                            {user.name.charAt(0).toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
+            {likedUsers.map((user, index) => (
+              <div 
+                key={user.id} 
+                className="modern-card overflow-hidden hover-lift transition-smooth flex flex-col h-full animate-fade-in-up"
+                style={{ animationDelay: `${index * 0.1}s` }}
+              >
+                {/* Profile Photo */}
+                <div className="relative h-48 bg-muted overflow-hidden">
+                  {user.photos && user.photos.length > 0 ? (
+                    <img
+                      src={user.photos[0]}
+                      alt={user.name}
+                      className="w-full h-full object-cover transition-smooth hover:scale-110"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-muted">
+                      <Avatar className="h-16 w-16 ring-4 ring-primary/20">
+                        <AvatarFallback className="bg-gradient-to-br from-primary to-secondary text-primary-foreground text-xl font-bold">
+                          {user.name.charAt(0).toUpperCase()}
+                        </AvatarFallback>
+                      </Avatar>
+                    </div>
+                  )}
+                  
+                  {/* Age Badge */}
+                  <div className="absolute top-3 right-3">
+                    <Badge className="bg-background/90 backdrop-blur-sm text-foreground border border-border shadow-modern px-3 py-1 text-sm font-semibold">
+                      {user.age}
+                    </Badge>
+                  </div>
+                </div>
+
+                {/* Profile Info */}
+                <div className="p-5 flex flex-col flex-grow">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className="flex-1">
+                      <h3 className="font-bold text-lg text-foreground mb-1">{user.name}</h3>
+                      <div className="flex items-center text-muted-foreground text-sm">
+                        <MapPin className="h-4 w-4 mr-1.5 text-primary" />
+                        <span className="font-medium">{user.city}</span>
                       </div>
-                    )}
-                    
-                    {/* Age Badge */}
-                    <div className="absolute top-3 right-3">
-                      <Badge variant="secondary" className="bg-white/90 text-gray-900">
-                        {user.age}
-                      </Badge>
                     </div>
                   </div>
 
-                  {/* Profile Info */}
-                  <div className="p-4 flex flex-col flex-grow">
-                    <div className="flex items-start justify-between mb-3">
-                      <div>
-                        <h3 className="font-semibold text-lg text-gray-900">{user.name}</h3>
-                        <div className="flex items-center text-gray-600 text-sm">
-                          <MapPin className="h-4 w-4 mr-1" />
-                          {user.city}
-                        </div>
+                  <p className="text-foreground text-sm mb-4 line-clamp-2 leading-relaxed">
+                    {user.bio}
+                  </p>
+
+                  {/* Interests */}
+                  {user.interests && user.interests.length > 0 && (
+                    <div className="mb-4">
+                      <div className="flex flex-wrap gap-2">
+                        {user.interests.slice(0, 3).map((interest, idx) => (
+                          <Badge 
+                            key={idx} 
+                            variant="outline" 
+                            className="text-xs px-2 py-0.5 border-primary/30 text-foreground hover:bg-primary/5 transition-smooth"
+                          >
+                            {interest}
+                          </Badge>
+                        ))}
+                        {user.interests.length > 3 && (
+                          <Badge variant="outline" className="text-xs px-2 py-0.5 border-border text-muted-foreground">
+                            +{user.interests.length - 3} more
+                          </Badge>
+                        )}
                       </div>
                     </div>
+                  )}
 
-                    <p className="text-gray-700 text-sm mb-4 line-clamp-2">
-                      {user.bio}
-                    </p>
-
-                    {/* Interests */}
-                    {user.interests && user.interests.length > 0 && (
-                      <div className="mb-4">
-                        <div className="flex flex-wrap gap-1">
-                          {user.interests.slice(0, 3).map((interest, index) => (
-                            <Badge key={index} variant="outline" className="text-xs">
-                              {interest}
-                            </Badge>
-                          ))}
-                          {user.interests.length > 3 && (
-                            <Badge variant="outline" className="text-xs">
-                              +{user.interests.length - 3} more
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Action Buttons */}
-                    <div className="flex space-x-2 mt-auto">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        onClick={() => handleViewProfile(user.id)}
-                      >
-                        View Profile
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveLike(user.id)}
-                        className="text-gray-500 hover:text-red-500"
-                      >
-                        Remove
-                      </Button>
-                    </div>
+                  {/* Action Buttons */}
+                  <div className="flex space-x-2 mt-auto">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 rounded-xl min-h-[40px] border-border hover:bg-muted transition-smooth focus-visible-modern"
+                      onClick={() => handleViewProfile(user.id)}
+                    >
+                      View Profile
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleRemoveLike(user.id)}
+                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-smooth focus-visible-modern min-h-[40px]"
+                    >
+                      Remove
+                    </Button>
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              </div>
             ))}
           </div>
         )}

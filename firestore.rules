@@ -53,13 +53,36 @@ service cloud.firestore {
     
     
     function isValidMessage() {
-      return request.resource.data.keys().hasAll(['senderId', 'text', 'timestamp', 'read']) &&
+      return request.resource.data.keys().hasAll(['senderId', 'text', 'timestamp', 'read', 'status']) &&
              request.resource.data.senderId is string &&
              request.resource.data.text is string &&
              request.resource.data.text.size() >= 1 &&
              request.resource.data.text.size() <= 1000 &&
              request.resource.data.timestamp is timestamp &&
-             request.resource.data.read is bool;
+             request.resource.data.read is bool &&
+             request.resource.data.status in ['sending', 'sent', 'delivered', 'read'] &&
+             (!('editedAt' in request.resource.data) || request.resource.data.editedAt is timestamp) &&
+             (!('isEdited' in request.resource.data) || request.resource.data.isEdited is bool) &&
+             (!('isDeleted' in request.resource.data) || request.resource.data.isDeleted is bool) &&
+             (!('deletedAt' in request.resource.data) || request.resource.data.deletedAt is timestamp);
+    }
+    
+    function canEditMessage() {
+      return isAuthenticated() && 
+             request.auth.uid == resource.data.senderId &&
+             request.resource.data.senderId == resource.data.senderId &&
+             request.resource.data.timestamp == resource.data.timestamp &&
+             (request.time.toMillis() - resource.data.timestamp.toMillis()) <= 900000; // 15 minutes
+    }
+    
+    function canMarkAsRead() {
+      return isAuthenticated() && 
+             request.auth.uid != resource.data.senderId && // Can only mark messages from others as read
+             request.resource.data.read == true &&
+             request.resource.data.status == 'read' &&
+             request.resource.data.senderId == resource.data.senderId &&
+             request.resource.data.text == resource.data.text &&
+             request.resource.data.timestamp == resource.data.timestamp;
     }
     
     
@@ -112,9 +135,18 @@ service cloud.firestore {
     
     // Messages subcollection rules
     match /messages/{matchId}/messages/{messageId} {
-      // Allow authenticated users to read, create, and update messages
-      // This enables chat functionality for all authenticated users
-      allow read, create, update: if isAuthenticated();
+      // Allow authenticated users to read and create messages
+      allow read, create: if isAuthenticated();
+      
+      // Allow updates for valid message edits within time limit OR marking messages as read
+      allow update: if isValidMessage() && (canEditMessage() || canMarkAsRead());
+    }
+    
+    // Typing indicators collection rules
+    match /typing/{matchId}/indicators/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated() && request.auth.uid == userId;
+      allow delete: if isAuthenticated() && request.auth.uid == userId;
     }
     
     // Admin collection (for future admin features)
@@ -144,6 +176,40 @@ service cloud.firestore {
     // Match data collection (for ML model training)
     match /matchData/{document=**} {
       allow read, write: if isAuthenticated(); // Allow authenticated users to read/write match data
+    }
+    
+    // Waitlist collection (public signup, admin read only, uniqueness via document ID = lastName_email)
+    // Note: createdAt may be null in request when client uses serverTimestamp() sentinel
+    function isValidWaitlistEntry() {
+      return request.resource.data.keys().hasAll(['firstName', 'lastName', 'email', 'createdAt']) &&
+             request.resource.data.firstName is string &&
+             request.resource.data.firstName.size() >= 2 &&
+             request.resource.data.firstName.size() <= 100 &&
+             request.resource.data.lastName is string &&
+             request.resource.data.lastName.size() >= 2 &&
+             request.resource.data.lastName.size() <= 100 &&
+             request.resource.data.email is string &&
+             request.resource.data.email.size() >= 5 &&
+             request.resource.data.email.size() <= 254 &&
+             (request.resource.data.createdAt is timestamp || request.resource.data.createdAt == null) &&
+             (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 100));
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && 
+             get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+    
+    match /waitlist/{entryId} {
+      allow create: if isValidWaitlistEntry();
+      allow update, delete: if false;
+      allow read, list: if isAdmin();
+    }
+    
+    // Config: waitlist campaign on/off (public read, admin write)
+    match /config/waitlistCampaign {
+      allow read: if true;
+      allow write: if isAdmin();
     }
   }
 }

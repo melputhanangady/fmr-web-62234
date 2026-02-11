@@ -5,12 +5,16 @@ import { Toaster as Sonner } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './contexts/AuthContext';
+import { WaitlistCampaignProvider } from './contexts/WaitlistCampaignContext';
 import ProtectedRoute from './components/Layout/ProtectedRoute';
 import AppLayout from './components/Layout/AppLayout';
 
 // Pages
 import Login from './pages/Auth/Login';
-import Signup from './pages/Auth/Signup';
+import SignupOrRedirect from './pages/Auth/SignupOrRedirect';
+import About from './pages/About';
+import Contact from './pages/Contact';
+import Waitlist from './pages/Waitlist';
 import ProfileSetup from './pages/Onboarding/ProfileSetup';
 import DiscoverQueue from './pages/Discover/DiscoverQueue';
 import MatchesList from './pages/Matches/MatchesList';
@@ -24,6 +28,7 @@ import MatchDebugger from './pages/Debug/MatchDebugger';
 import ChatDebugger from './pages/Debug/ChatDebugger';
 import RateLimitDebugger from './pages/Debug/RateLimitDebugger';
 import MatchDataCollector from './pages/Admin/MatchDataCollector';
+import WaitlistReport from './pages/Admin/WaitlistReport';
 import MatchMakerProfile from './pages/MatchMaker/MatchMakerProfile';
 import BulkUpload from './pages/MatchMaker/BulkUpload';
 import AdminRoute from './components/AdminRoute';
@@ -37,11 +42,15 @@ function App() {
       <TooltipProvider>
         <AuthProvider>
           <Router>
+            <WaitlistCampaignProvider>
         <div className="min-h-screen">
           <Routes>
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
-            <Route path="/signup" element={<Signup />} />
+            <Route path="/signup" element={<SignupOrRedirect />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/contact" element={<Contact />} />
+            <Route path="/waitlist" element={<Waitlist />} />
             
             {/* Protected routes */}
             <Route 
@@ -174,6 +183,16 @@ function App() {
                 </ProtectedRoute>
               } 
             />
+            <Route 
+              path="/admin/waitlist" 
+              element={
+                <ProtectedRoute>
+                  <AdminRoute>
+                    <WaitlistReport />
+                  </AdminRoute>
+                </ProtectedRoute>
+              } 
+            />
             
             <Route 
               path="/matchmaker/profile" 
@@ -209,10 +228,10 @@ function App() {
           </Routes>
           
       </div>
-          
           {/* Toast notifications */}
           <Toaster />
           <Sonner />
+            </WaitlistCampaignProvider>
         </Router>
       </AuthProvider>
     </TooltipProvider>

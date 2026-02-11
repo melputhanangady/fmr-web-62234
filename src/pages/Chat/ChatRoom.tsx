@@ -3,9 +3,11 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../config/firebase';
-import { subscribeToMessages, sendMessage, markMessagesAsRead } from '../../services/chatService';
+import { subscribeToMessages, sendMessage, markMessagesAsRead, subscribeToTypingIndicators, clearTypingIndicator } from '../../services/chatService';
 import type { Message } from '../../types';
 import toast from 'react-hot-toast';
+import { useTypingIndicator } from '../../hooks/useTypingIndicator';
+import { useMessageActions } from '../../hooks/useMessageActions';
 
 const ChatRoom: React.FC = () => {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -13,10 +15,36 @@ const ChatRoom: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [otherUser, setOtherUser] = useState<{ id: string; name: string; photos: string[] } | null>(null);
+  const [otherUserTyping, setOtherUserTyping] = useState(false);
+  const [otherUserName, setOtherUserName] = useState('');
+  const [matchId, setMatchId] = useState<string>('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { currentUser } = useAuth();
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
+
+  // Custom hooks
+  const { handleTyping, stopTyping } = useTypingIndicator({
+    matchId: matchId,
+    userId: currentUser?.uid || '',
+    userName: currentUser?.displayName || 'User'
+  });
+
+  const {
+    editingMessageId,
+    editingText,
+    isLoading: editLoading,
+    canEdit,
+    canDelete,
+    startEdit,
+    cancelEdit,
+    saveEdit,
+    handleDelete,
+    setEditingText
+  } = useMessageActions({
+    matchId: matchId,
+    userId: currentUser?.uid || ''
+  });
 
   useEffect(() => {
     if (!currentUser || !userId) return;
@@ -66,16 +94,27 @@ const ChatRoom: React.FC = () => {
           }
 
           if (matchId) {
+            setMatchId(matchId); // Set the matchId state for hooks
+            
             // Subscribe to messages
-            const unsubscribe = subscribeToMessages(matchId, (newMessages) => {
+            const unsubscribeMessages = subscribeToMessages(matchId, (newMessages) => {
               setMessages(newMessages);
               setLoading(false);
+            });
+
+            // Subscribe to typing indicators
+            const unsubscribeTyping = subscribeToTypingIndicators(matchId, currentUser.uid, (isTyping, userName) => {
+              setOtherUserTyping(isTyping);
+              setOtherUserName(userName);
             });
 
             // Mark messages as read
             await markMessagesAsRead(matchId, currentUser.uid);
 
-            return () => unsubscribe();
+            return () => {
+              unsubscribeMessages();
+              unsubscribeTyping();
+            };
           } else {
             toast.error('Match not found');
             navigate('/matches');
@@ -102,38 +141,16 @@ const ChatRoom: React.FC = () => {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!newMessage.trim() || !currentUser || !userId || sending) return;
+    if (!newMessage.trim() || !currentUser || !userId || sending || !matchId) return;
 
     try {
       setSending(true);
       
-      // Find match ID
-      const userRef = doc(db, 'users', currentUser.uid);
-      const userDoc = await getDoc(userRef);
+      const messageId = await sendMessage(matchId, currentUser.uid, newMessage.trim());
+      setNewMessage('');
       
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        const matchIds = userData.matches || [];
-        
-        let matchId = '';
-        for (const id of matchIds) {
-          const matchRef = doc(db, 'matches', id);
-          const matchDoc = await getDoc(matchRef);
-          
-          if (matchDoc.exists()) {
-            const matchData = matchDoc.data();
-            if (matchData.users.includes(userId)) {
-              matchId = id;
-              break;
-            }
-          }
-        }
-
-        if (matchId) {
-          await sendMessage(matchId, currentUser.uid, newMessage.trim());
-          setNewMessage('');
-        }
-      }
+      // Clear typing indicator when message is sent
+      await clearTypingIndicator(matchId, currentUser.uid);
     } catch (error) {
       console.error('Error sending message:', error);
       toast.error('Failed to send message');
@@ -201,29 +218,145 @@ const ChatRoom: React.FC = () => {
             <p>Start the conversation!</p>
           </div>
         ) : (
-          messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.senderId === currentUser?.uid ? 'justify-end' : 'justify-start'}`}
-            >
+          messages.map((message) => {
+            // Skip deleted messages
+            if (message.isDeleted) {
+              return (
+                <div key={message.id} className={`flex ${message.senderId === currentUser?.uid ? 'justify-end' : 'justify-start'}`}>
+                  <div className="max-w-xs lg:max-w-md px-4 py-2 rounded-2xl bg-gray-100 text-gray-500 italic">
+                    <p className="text-sm">This message was deleted</p>
+                  </div>
+                </div>
+              );
+            }
+
+            return (
               <div
-                className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
-                  message.senderId === currentUser?.uid
-                    ? 'bg-primary-500 text-white'
-                    : 'bg-white text-gray-900'
-                }`}
+                key={message.id}
+                className={`flex ${message.senderId === currentUser?.uid ? 'justify-end' : 'justify-start'}`}
               >
-                <p className="text-sm">{message.text}</p>
-                <p className={`text-xs mt-1 ${
-                  message.senderId === currentUser?.uid
-                    ? 'text-primary-100'
-                    : 'text-gray-500'
-                }`}>
-                  {formatTime(message.timestamp)}
-                </p>
+                <div
+                  className={`max-w-xs lg:max-w-md px-4 py-2 rounded-2xl ${
+                    message.senderId === currentUser?.uid
+                      ? 'bg-primary-500 text-white'
+                      : 'bg-white text-gray-900'
+                  }`}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    if (message.senderId === currentUser?.uid && canEdit(message)) {
+                      // Show context menu for own messages
+                      const menu = document.createElement('div');
+                      menu.className = 'fixed bg-white border border-gray-200 rounded-lg shadow-lg z-50 py-1';
+                      menu.style.left = `${e.pageX}px`;
+                      menu.style.top = `${e.pageY}px`;
+                      
+                      const editBtn = document.createElement('button');
+                      editBtn.className = 'w-full px-4 py-2 text-left hover:bg-gray-100 text-sm';
+                      editBtn.textContent = 'Edit';
+                      editBtn.onclick = () => {
+                        startEdit(message);
+                        document.body.removeChild(menu);
+                      };
+                      
+                      const deleteBtn = document.createElement('button');
+                      deleteBtn.className = 'w-full px-4 py-2 text-left hover:bg-gray-100 text-sm text-red-600';
+                      deleteBtn.textContent = 'Delete';
+                      deleteBtn.onclick = () => {
+                        handleDelete(message);
+                        document.body.removeChild(menu);
+                      };
+                      
+                      menu.appendChild(editBtn);
+                      menu.appendChild(deleteBtn);
+                      document.body.appendChild(menu);
+                      
+                      // Remove menu when clicking outside
+                      const removeMenu = () => {
+                        if (document.body.contains(menu)) {
+                          document.body.removeChild(menu);
+                        }
+                        document.removeEventListener('click', removeMenu);
+                      };
+                      setTimeout(() => document.addEventListener('click', removeMenu), 0);
+                    }
+                  }}
+                >
+                  {editingMessageId === message.id ? (
+                    <div className="space-y-2">
+                      <input
+                        type="text"
+                        value={editingText}
+                        onChange={(e) => setEditingText(e.target.value)}
+                        className="w-full px-2 py-1 bg-white text-gray-900 rounded border"
+                        autoFocus
+                      />
+                      <div className="flex space-x-2">
+                        <button
+                          onClick={saveEdit}
+                          disabled={editLoading}
+                          className="px-3 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600 disabled:opacity-50"
+                        >
+                          Save
+                        </button>
+                        <button
+                          onClick={cancelEdit}
+                          disabled={editLoading}
+                          className="px-3 py-1 bg-gray-500 text-white text-xs rounded hover:bg-gray-600 disabled:opacity-50"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <p className="text-sm">{message.text}</p>
+                      {message.isEdited && (
+                        <p className={`text-xs mt-1 ${
+                          message.senderId === currentUser?.uid
+                            ? 'text-primary-100'
+                            : 'text-gray-500'
+                        }`}>
+                          Edited
+                        </p>
+                      )}
+                      <div className={`flex items-center justify-between mt-1 ${
+                        message.senderId === currentUser?.uid
+                          ? 'text-primary-100'
+                          : 'text-gray-500'
+                      }`}>
+                        <p className="text-xs">
+                          {formatTime(message.timestamp)}
+                        </p>
+                        {message.senderId === currentUser?.uid && (
+                          <span className="ml-1 text-xs">
+                            {message.status === 'sent' && '✓'}
+                            {message.status === 'delivered' && '✓✓'}
+                            {message.status === 'read' && (
+                              <span className="text-blue-300">✓✓</span>
+                            )}
+                          </span>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+            );
+          })
+        )}
+        {otherUserTyping && (
+          <div className="flex justify-start">
+            <div className="bg-gray-200 px-4 py-2 rounded-2xl">
+              <div className="flex items-center space-x-2">
+                <div className="flex space-x-1">
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce"></div>
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-100"></div>
+                  <div className="w-2 h-2 bg-gray-500 rounded-full animate-bounce delay-200"></div>
+                </div>
+                <span className="text-sm text-gray-600">{otherUserName} is typing...</span>
               </div>
             </div>
-          ))
+          </div>
         )}
         <div ref={messagesEndRef} />
       </div>
@@ -234,7 +367,14 @@ const ChatRoom: React.FC = () => {
           <input
             type="text"
             value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
+            onChange={(e) => {
+              setNewMessage(e.target.value);
+              if (e.target.value.trim()) {
+                handleTyping();
+              } else {
+                stopTyping();
+              }
+            }}
             placeholder="Type a message..."
             className="flex-1 px-4 py-3 border border-gray-300 rounded-full focus:ring-2 focus:ring-primary-500 focus:border-transparent"
             disabled={sending}

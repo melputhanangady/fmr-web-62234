@@ -68,7 +68,6 @@ export const getPotentialMatches = async (currentUserId: string, userData: User)
 
 export const likeUser = async (currentUserId: string, likedUserId: string): Promise<{ success: boolean; isMatch: boolean; error?: string; alreadyMatched?: boolean }> => {
   try {
-    console.log('likeUser called:', { currentUserId, likedUserId });
     
     // Validate user IDs
     if (!validateUserId(currentUserId) || !validateUserId(likedUserId)) {
@@ -101,7 +100,6 @@ export const likeUser = async (currentUserId: string, likedUserId: string): Prom
         const hasSharedMatches = currentUserMatches.some(matchId => likedUserMatches.includes(matchId));
         
         if (hasSharedMatches) {
-          console.log('Users are already matched!');
           return {
             success: false,
             isMatch: false,
@@ -113,13 +111,11 @@ export const likeUser = async (currentUserId: string, likedUserId: string): Prom
     }
 
     // Add to current user's liked list
-    console.log('Attempting to update user document:', { currentUserId, likedUserId });
     
     try {
       await updateDoc(currentUserRef, {
         likedUsers: arrayUnion(likedUserId)
       });
-      console.log('Successfully added to current user\'s liked list');
     } catch (updateError) {
       console.error('Error updating user document:', updateError);
       throw updateError;
@@ -133,16 +129,12 @@ export const likeUser = async (currentUserId: string, likedUserId: string): Prom
       const likedUserData = likedUserDoc.data() as User;
       
       if (likedUserData.likedUsers.includes(currentUserId)) {
-        console.log('Mutual like detected! Creating match...');
         // It's a match! Create match document
         const matchId = await createMatch(currentUserId, likedUserId);
-        console.log('Match created with ID:', matchId);
         return { success: true, isMatch: true }; // Return success with match indication
       } else {
-        console.log('No mutual like yet');
       }
     } else {
-      console.log('Liked user document not found');
     }
 
     return { success: true, isMatch: false }; // Successfully liked but no match yet
@@ -177,13 +169,11 @@ export const passUser = async (currentUserId: string, passedUserId: string): Pro
 
 export const createMatch = async (userId1: string, userId2: string): Promise<string> => {
   try {
-    console.log('Creating match between:', { userId1, userId2 });
     
     const matchRef = await addDoc(collection(db, 'matches'), {
       users: [userId1, userId2],
       createdAt: new Date()
     });
-    console.log('Match document created with ID:', matchRef.id);
 
     // Add match to both users' matches array
     const user1Ref = doc(db, 'users', userId1);
@@ -193,7 +183,6 @@ export const createMatch = async (userId1: string, userId2: string): Promise<str
       await updateDoc(user1Ref, {
         matches: arrayUnion(matchRef.id)
       });
-      console.log('Successfully added match to user1 matches');
     } catch (error) {
       console.error('Error adding match to user1:', error);
       throw error;
@@ -203,7 +192,6 @@ export const createMatch = async (userId1: string, userId2: string): Promise<str
       await updateDoc(user2Ref, {
         matches: arrayUnion(matchRef.id)
       });
-      console.log('Successfully added match to user2 matches');
     } catch (error) {
       console.error('Error adding match to user2:', error);
       throw error;

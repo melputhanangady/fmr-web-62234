@@ -268,6 +268,32 @@ export const validateMessage = (text: string): ValidationResult => {
   };
 };
 
+export const validateMessageEdit = (text: string, originalTimestamp: Date): ValidationResult => {
+  const errors: string[] = [];
+  
+  // Same validation as new messages
+  if (!text || text.trim().length === 0) {
+    errors.push('Message cannot be empty');
+  } else if (text.length > 1000) {
+    errors.push('Message must be less than 1000 characters');
+  } else if (text.includes('<script') || text.includes('javascript:')) {
+    errors.push('Message contains invalid content');
+  }
+  
+  // Additional edit-specific validation
+  const now = new Date();
+  const fifteenMinutesAgo = new Date(now.getTime() - 15 * 60 * 1000);
+  
+  if (originalTimestamp < fifteenMinutesAgo) {
+    errors.push('Message can only be edited within 15 minutes of sending');
+  }
+  
+  return {
+    isValid: errors.length === 0,
+    errors
+  };
+};
+
 // Email validation
 export const validateEmail = (email: string): ValidationResult => {
   const errors: string[] = [];

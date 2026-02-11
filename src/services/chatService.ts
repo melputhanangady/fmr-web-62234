@@ -11,15 +11,17 @@ import {
   limit,
   startAfter,
   DocumentSnapshot,
-  updateDoc
+  updateDoc,
+  setDoc,
+  arrayRemove
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
-import type { Message, ChatUser } from '../types';
+import type { Message, ChatUser, TypingIndicator } from '../types';
 import { validateMessage } from '../utils/validation';
 import { InputSanitizer } from '../utils/sanitizer';
 import { rateLimiter } from '../utils/rateLimiter';
 
-export const sendMessage = async (matchId: string, senderId: string, text: string): Promise<void> => {
+export const sendMessage = async (matchId: string, senderId: string, text: string): Promise<string> => {
   try {
     // Rate limiting check
     const rateLimitResult = rateLimiter.isAllowed(senderId, 'message');
@@ -35,12 +37,15 @@ export const sendMessage = async (matchId: string, senderId: string, text: strin
       throw new Error(`Invalid message: ${validationResult.errors.join(', ')}`);
     }
 
-    await addDoc(collection(db, 'messages', matchId, 'messages'), {
+    const docRef = await addDoc(collection(db, 'messages', matchId, 'messages'), {
       senderId,
       text: sanitizedText,
       timestamp: new Date(),
-      read: false
+      read: false,
+      status: 'sent'
     });
+    
+    return docRef.id;
   } catch (error) {
     console.error('Error sending message:', error);
     throw error;
@@ -58,7 +63,9 @@ export const subscribeToMessages = (
     const messages = snapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
-      timestamp: doc.data().timestamp.toDate()
+      timestamp: doc.data().timestamp.toDate(),
+      editedAt: doc.data().editedAt?.toDate(),
+      deletedAt: doc.data().deletedAt?.toDate()
     })) as Message[];
     
     callback(messages);
@@ -175,7 +182,10 @@ export const markMessagesAsRead = async (matchId: string, userId: string): Promi
     
     const batch = [];
     unreadMessages.forEach(doc => {
-      batch.push(updateDoc(doc.ref, { read: true }));
+      batch.push(updateDoc(doc.ref, { 
+        read: true,
+        status: 'read'
+      }));
     });
     
     await Promise.all(batch);
@@ -184,3 +194,194 @@ export const markMessagesAsRead = async (matchId: string, userId: string): Promi
     throw error;
   }
 };
+
+// Typing Indicator Functions
+export const setTypingIndicator = async (matchId: string, userId: string, userName: string): Promise<void> => {
+  try {
+    const typingRef = doc(db, 'typing', matchId, 'indicators', userId);
+    await setDoc(typingRef, {
+      userId,
+      userName,
+      matchId,
+      timestamp: new Date()
+    });
+  } catch (error) {
+    console.error('Error setting typing indicator:', error);
+    throw error;
+  }
+};
+
+export const subscribeToTypingIndicators = (
+  matchId: string,
+  currentUserId: string,
+  callback: (isTyping: boolean, userName: string) => void
+): (() => void) => {
+  const typingRef = collection(db, 'typing', matchId, 'indicators');
+  const q = query(typingRef, where('userId', '!=', currentUserId));
+
+  return onSnapshot(q, (snapshot) => {
+    const now = new Date();
+    const fiveSecondsAgo = new Date(now.getTime() - 5000);
+    
+    const activeTyping = snapshot.docs.find(doc => {
+      const data = doc.data();
+      const timestamp = data.timestamp.toDate();
+      return timestamp > fiveSecondsAgo;
+    });
+
+    if (activeTyping) {
+      const data = activeTyping.data();
+      callback(true, data.userName);
+    } else {
+      callback(false, '');
+    }
+  });
+};
+
+export const clearTypingIndicator = async (matchId: string, userId: string): Promise<void> => {
+  try {
+    const typingRef = doc(db, 'typing', matchId, 'indicators', userId);
+    await setDoc(typingRef, {
+      userId,
+      userName: '',
+      matchId,
+      timestamp: new Date(0) // Set to epoch to mark as inactive
+    });
+  } catch (error) {
+    console.error('Error clearing typing indicator:', error);
+    // Don't throw error for cleanup operations
+  }
+};
+
+// Message Edit/Delete Functions
+export const canEditOrDelete = (message: Message, userId: string): boolean => {
+  const now = new Date();
+  const fifteenMinutesAgo = new Date(now.getTime() - 15 * 60 * 1000);
+  
+  return (
+    message.senderId === userId &&
+    message.timestamp > fifteenMinutesAgo &&
+    !message.isDeleted
+  );
+};
+
+export const editMessage = async (
+  matchId: string, 
+  messageId: string, 
+  userId: string, 
+  newText: string
+): Promise<void> => {
+  try {
+    // Rate limiting check
+    const rateLimitResult = rateLimiter.isAllowed(userId, 'edit_message');
+    if (!rateLimitResult.allowed) {
+      throw new Error('Rate limit exceeded. Please wait before editing another message.');
+    }
+
+    // Sanitize and validate message
+    const sanitizedText = InputSanitizer.sanitizeText(newText);
+    const validationResult = validateMessage(sanitizedText);
+    
+    if (!validationResult.isValid) {
+      throw new Error(`Invalid message: ${validationResult.errors.join(', ')}`);
+    }
+
+    const messageRef = doc(db, 'messages', matchId, 'messages', messageId);
+    await updateDoc(messageRef, {
+      text: sanitizedText,
+      isEdited: true,
+      editedAt: new Date()
+    });
+  } catch (error) {
+    console.error('Error editing message:', error);
+    throw error;
+  }
+};
+
+export const deleteMessage = async (
+  matchId: string, 
+  messageId: string, 
+  userId: string
+): Promise<void> => {
+  try {
+    // Rate limiting check
+    const rateLimitResult = rateLimiter.isAllowed(userId, 'delete_message');
+    if (!rateLimitResult.allowed) {
+      throw new Error('Rate limit exceeded. Please wait before deleting another message.');
+    }
+
+    const messageRef = doc(db, 'messages', matchId, 'messages', messageId);
+    await updateDoc(messageRef, {
+      isDeleted: true,
+      deletedAt: new Date(),
+      text: 'This message was deleted'
+    });
+  } catch (error) {
+    console.error('Error deleting message:', error);
+    throw error;
+  }
+};
+
+export const updateMessageStatus = async (
+  matchId: string, 
+  messageId: string, 
+  status: 'delivered' | 'read'
+): Promise<void> => {
+  try {
+    const messageRef = doc(db, 'messages', matchId, 'messages', messageId);
+    await updateDoc(messageRef, {
+      status
+    });
+  } catch (error) {
+    console.error('Error updating message status:', error);
+    throw error;
+  }
+};
+
+// Unmatch two users: remove shared matchId from both users and mark match as unmatched
+export const unmatchUsers = async (currentUserId: string, otherUserId: string): Promise<void> => {
+  try {
+    // Load current user's matches
+    const currentUserRef = doc(db, 'users', currentUserId);
+    const currentUserSnap = await getDoc(currentUserRef);
+    if (!currentUserSnap.exists()) return;
+    const currentUserData = currentUserSnap.data();
+    const matchIds: string[] = currentUserData.matches || [];
+
+    if (!matchIds.length) return;
+
+    // Find the match shared with otherUserId
+    let sharedMatchId: string | null = null;
+    for (const matchId of matchIds) {
+      const matchRef = doc(db, 'matches', matchId);
+      const matchSnap = await getDoc(matchRef);
+      if (matchSnap.exists()) {
+        const matchData = matchSnap.data();
+        const users: string[] = matchData.users || [];
+        if (users.includes(currentUserId) && users.includes(otherUserId)) {
+          sharedMatchId = matchId;
+          break;
+        }
+      }
+    }
+
+    if (!sharedMatchId) return;
+
+    // Remove the match from both users
+    const otherUserRef = doc(db, 'users', otherUserId);
+    await Promise.all([
+      updateDoc(currentUserRef, { matches: arrayRemove(sharedMatchId) }),
+      updateDoc(otherUserRef, { matches: arrayRemove(sharedMatchId) }),
+      updateDoc(doc(db, 'matches', sharedMatchId), { 
+        status: 'unmatched', 
+        unmatchedBy: currentUserId,
+        unmatchedAt: new Date(),
+        updatedAt: new Date() 
+      })
+    ]);
+  } catch (error) {
+    console.error('Error unmatching users:', error);
+    throw error;
+  }
+};
+

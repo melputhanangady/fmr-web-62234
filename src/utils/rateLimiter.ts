@@ -25,6 +25,10 @@ class RateLimiter {
     this.configs.set('profile_update', { maxRequests: 5, windowMs: 300000, blockDurationMs: 600000 }); // 5 updates per 5min, 10min block
     this.configs.set('photo_upload', { maxRequests: 10, windowMs: 300000, blockDurationMs: 600000 }); // 10 uploads per 5min, 10min block
     this.configs.set('login_attempt', { maxRequests: 5, windowMs: 300000, blockDurationMs: 1800000 }); // 5 attempts per 5min, 30min block
+    // New chat feature rate limits
+    this.configs.set('edit_message', { maxRequests: 10, windowMs: 300000, blockDurationMs: 300000 }); // 10 edits per 5min, 5min block
+    this.configs.set('delete_message', { maxRequests: 5, windowMs: 300000, blockDurationMs: 300000 }); // 5 deletes per 5min, 5min block
+    this.configs.set('typing_indicator', { maxRequests: 1, windowMs: 2000, blockDurationMs: 1000 }); // 1 update per 2sec, 1sec block
   }
 
   isAllowed(userId: string, action: string): { allowed: boolean; remainingRequests?: number; resetTime?: number } {

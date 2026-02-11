@@ -6,7 +6,19 @@ import { db } from '../../config/firebase';
 import PhotoUpload from '../../components/PhotoUpload/PhotoUpload';
 import { isDemoMode } from '../../utils/demoMode';
 import { useToast } from '@/hooks/use-toast';
-import { validateUserProfile, sanitizeString } from '../../utils/validation';
+import {
+  validateUserProfile,
+  validateFirstName,
+  validateLastName,
+  validateMiddleName,
+  validateAge,
+  validateBio,
+  validateCity,
+  validatePhotos,
+  validateInterests,
+  validatePreferences,
+  validateEmail,
+} from '../../utils/validation';
 import { InputSanitizer } from '../../utils/sanitizer';
 import { rateLimiter } from '../../utils/rateLimiter';
 
@@ -177,6 +189,62 @@ const ProfileSetup: React.FC = () => {
     }));
   };
 
+  /** Validates the current step only. Returns error messages if invalid. */
+  const validateCurrentStep = (currentStep: number): string[] => {
+    const errors: string[] = [];
+    const role = formData.role;
+
+    if (currentStep === 0) {
+      // Role selection - always has a value
+      return [];
+    }
+
+    if (currentStep === 1) {
+      const r1 = validateFirstName(formData.firstName);
+      const r2 = validateMiddleName(formData.middleName);
+      const r3 = validateLastName(formData.lastName);
+      const r4 = validateAge(formData.age);
+      const r5 = validateBio(formData.bio);
+      const r6 = validateCity(formData.city);
+      errors.push(...r1.errors, ...r2.errors, ...r3.errors, ...r4.errors, ...r5.errors, ...r6.errors);
+      if (role === 'matchmaker') {
+        if (!formData.businessName?.trim()) errors.push('Business name is required');
+        else if (formData.businessName.length > 100) errors.push('Business name must be less than 100 characters');
+        if (formData.experience < 0) errors.push('Experience must be 0 or more');
+        if (formData.experience > 50) errors.push('Experience cannot exceed 50 years');
+        const emailRes = validateEmail(formData.contactEmail || '');
+        errors.push(...emailRes.errors);
+        if (!formData.professionalBio?.trim()) errors.push('Professional bio is required');
+        else if (formData.professionalBio.length < 10) errors.push('Professional bio must be at least 10 characters');
+        else if (formData.professionalBio.length > 1000) errors.push('Professional bio must be less than 1000 characters');
+      }
+      return errors;
+    }
+
+    if (currentStep === 2) {
+      const photoRes = validatePhotos(formData.photos, true);
+      return photoRes.errors;
+    }
+
+    if (role === 'matchmaker') {
+      // MatchMaker only has steps 0, 1, 2 - no further steps to validate
+      return [];
+    }
+
+    if (currentStep === 3) {
+      const intRes = validateInterests(formData.interests);
+      return intRes.errors;
+    }
+
+    if (currentStep === 4) {
+      const prefRes = validatePreferences(formData.preferences);
+      return prefRes.errors;
+    }
+
+    // Steps 5, 6, 7, 8 are optional - no validation required to proceed
+    return [];
+  };
+
   const handleSubmit = async () => {
     if (!currentUser) return;
 
@@ -246,7 +314,6 @@ const ProfileSetup: React.FC = () => {
         });
         navigate('/discover');
       } else {
-        console.log('Production mode: Saving to Firebase');
         // In production mode, save to Firebase
         // Store profile with photos in production mode
         const profileData = {
@@ -289,19 +356,14 @@ const ProfileSetup: React.FC = () => {
           matches: userData.matches
         };
         
-        console.log('Creating user document for:', currentUser.uid);
-        console.log('Profile data to save:', profileData);
         
         await setDoc(doc(db, 'users', currentUser.uid), profileData);
-        console.log('User document created successfully');
         
         // Verify the profile was created by reading it back
-        console.log('Verifying profile creation...');
         const verifyDoc = await getDoc(doc(db, 'users', currentUser.uid));
         if (!verifyDoc.exists()) {
           throw new Error('Profile verification failed - document not found after creation');
         }
-        console.log('Profile verification successful, navigating to discover page...');
         
         toast({
           title: "Success",
@@ -309,14 +371,11 @@ const ProfileSetup: React.FC = () => {
         });
         
         // Add a longer delay to ensure Firestore has time to index the document
-        console.log('Waiting for Firestore indexing...');
         await new Promise(resolve => setTimeout(resolve, 2000));
         
-        console.log('About to navigate to /discover...');
         // Use window.location.href with a timestamp to force a full page reload and bypass cache issues
         const timestamp = Date.now();
         window.location.href = `/discover?t=${timestamp}`;
-        console.log('Navigation command executed');
       }
     } catch (error: any) {
       console.error('Error saving profile:', error);
@@ -560,13 +619,8 @@ const ProfileSetup: React.FC = () => {
             <h2 className="text-2xl font-bold text-gray-900">Add some photos</h2>
             <p className="text-gray-600">Upload 3-6 photos to show who you are</p>
             
-            {/* Firebase setup notice */}
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <p className="text-sm text-blue-800">
-                <strong>Note:</strong> Photos are currently stored locally for demo purposes. 
-                To enable cloud storage, set up Firebase Storage following the instructions in SETUP.md
-              </p>
-              <p className="text-sm text-blue-800 mt-2">
                 <strong>Tip:</strong> Keep photos under 2MB each for better performance. 
                 You can upload up to 6 photos, but 3-4 high-quality photos work best.
               </p>
@@ -952,6 +1006,15 @@ const ProfileSetup: React.FC = () => {
           {step < (formData.role === 'matchmaker' ? 2 : 8) ? (
             <button
               onClick={() => {
+                const stepErrors = validateCurrentStep(step);
+                if (stepErrors.length > 0) {
+                  toast({
+                    title: 'Please fix the following',
+                    description: stepErrors.join('. '),
+                    variant: 'destructive',
+                  });
+                  return;
+                }
                 let nextStep = step + 1;
                 // Skip steps 3, 4, 5, 6, 7, and 8 for MatchMaker users
                 if (formData.role === 'matchmaker') {

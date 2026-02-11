@@ -70,6 +70,12 @@ export interface Message {
   text: string;
   timestamp: Date;
   read: boolean;
+  // NEW FIELDS:
+  status: 'sending' | 'sent' | 'delivered' | 'read';
+  editedAt?: Date;
+  isEdited?: boolean;
+  isDeleted?: boolean;
+  deletedAt?: Date;
 }
 
 export interface ChatUser {
@@ -79,4 +85,11 @@ export interface ChatUser {
   lastMessage?: string;
   lastMessageTime?: Date;
   unreadCount: number;
+}
+
+export interface TypingIndicator {
+  userId: string;
+  userName: string;
+  matchId: string;
+  timestamp: Date;
 }

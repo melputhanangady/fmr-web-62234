@@ -6,6 +6,7 @@ import { isDemoMode } from '../../utils/demoMode';
 import { getDemoUsers } from '../../utils/demoUsers';
 import type { ChatUser } from '../../types';
 import toast from 'react-hot-toast';
+import { Eye } from 'lucide-react';
 
 const MatchesList: React.FC = () => {
   const [matches, setMatches] = useState<ChatUser[]>([]);
@@ -19,10 +20,7 @@ const MatchesList: React.FC = () => {
       // Get user's match IDs from localStorage
       const userMatches = JSON.parse(localStorage.getItem(`demo-user-matches-${userId}`) || '[]');
       
-      console.log('User matches from localStorage:', userMatches);
-      
       if (userMatches.length === 0) {
-        console.log('No matches found for user');
         return [];
       }
 
@@ -30,7 +28,6 @@ const MatchesList: React.FC = () => {
       const allMatches = JSON.parse(localStorage.getItem('demo-matches') || '[]');
       
       const userMatchObjects = allMatches.filter((match: any) => userMatches.includes(match.id));
-      console.log('User match objects:', userMatchObjects);
       
       // Get demo users for profile data
       const demoUsers = getDemoUsers();
@@ -122,10 +119,28 @@ const MatchesList: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
-          <p className="mt-4 text-gray-600">Loading matches...</p>
+      <div className="min-h-screen p-4 lg:p-6">
+        <div className="max-w-4xl mx-auto">
+          {/* Header Skeleton */}
+          <div className="mb-6">
+            <div className="skeleton-text-long mb-2" style={{ height: '32px', width: '200px' }}></div>
+            <div className="skeleton-text-medium" style={{ height: '20px', width: '150px' }}></div>
+          </div>
+          
+          {/* Match Cards Skeleton */}
+          <div className="space-y-4">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="skeleton-card" style={{ height: '100px' }}>
+                <div className="flex items-center space-x-4 p-4">
+                  <div className="skeleton-avatar"></div>
+                  <div className="flex-1 space-y-2">
+                    <div className="skeleton-text-medium" style={{ width: '60%' }}></div>
+                    <div className="skeleton-text-short" style={{ width: '40%' }}></div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     );
@@ -133,16 +148,16 @@ const MatchesList: React.FC = () => {
 
   if (matches.length === 0) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-primary-50 to-secondary-50 flex items-center justify-center px-4">
-        <div className="max-w-md w-full bg-white rounded-2xl shadow-xl p-8 text-center">
-          <div className="text-6xl mb-4">💔</div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-4">No matches yet</h2>
-          <p className="text-gray-600 mb-6">
-            Start swiping to find your perfect match!
+      <div className="min-h-screen gradient-subtle flex items-center justify-center px-4 animate-fade-in-up">
+        <div className="empty-state max-w-md w-full">
+          <div className="empty-state-icon animate-scale-in">💔</div>
+          <h2 className="empty-state-title animate-fade-in-up">No matches yet</h2>
+          <p className="empty-state-description animate-fade-in-up">
+            Start swiping to find your perfect match! Connect with people who share your interests.
           </p>
           <button
             onClick={() => navigate('/discover')}
-            className="bg-primary-500 hover:bg-primary-600 text-white font-semibold py-3 px-6 rounded-lg transition-colors"
+            className="empty-state-action animate-scale-in"
           >
             Start Swiping
           </button>
@@ -152,72 +167,99 @@ const MatchesList: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen">
-      <div className="max-w-4xl mx-auto">
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">Your Matches</h1>
-          <p className="text-gray-600">{matches.length} match{matches.length !== 1 ? 'es' : ''}</p>
+    <div className="min-h-screen p-4 lg:p-6 gradient-subtle">
+      <div className="max-w-4xl mx-auto animate-fade-in-up">
+        {/* Header Section */}
+        <div className="mb-6 animate-fade-in-down">
+          <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-2">
+            Your Matches
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            {matches.length} {matches.length === 1 ? 'match' : 'matches'}
+          </p>
           
           {/* Demo mode notice */}
           {isDemoMode() && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
-              <p className="text-sm text-blue-800">
+            <div className="glass-card p-4 mt-4 animate-slide-in-right border-blue-200">
+              <p className="text-sm text-blue-800 dark:text-blue-200">
                 <strong>Demo Mode:</strong> These are simulated matches. 
                 Set up Firebase to enable real matching and chat functionality.
               </p>
-              <button
-                onClick={() => {
-                  console.log('=== DEBUG INFO ===');
-                  console.log('Current user ID:', currentUser?.uid);
-                }}
-                className="mt-2 px-3 py-1 bg-blue-600 text-white text-xs rounded hover:bg-blue-700"
-              >
-                Debug localStorage
-              </button>
             </div>
           )}
         </div>
 
-        <div className="space-y-4">
-          {matches.map((match) => (
+        {/* Matches List */}
+        <div className="space-y-3">
+          {matches.map((match, index) => (
             <div
               key={match.id}
+              className={`modern-card p-5 cursor-pointer transition-smooth ${
+                match.unreadCount > 0 ? 'modern-card-active' : ''
+              } animate-fade-in-up hover-lift`}
+              style={{ animationDelay: `${index * 0.1}s` }}
               onClick={() => openChat(match.id)}
-              className="bg-white rounded-2xl shadow-lg p-4 cursor-pointer hover:shadow-xl transition-shadow"
             >
-              <div className="flex items-center space-x-4">
-                <div className="relative">
-                  <img
-                    src={match.photos[0] || '/default-avatar.png'}
-                    alt={match.name}
-                    className="w-16 h-16 rounded-full object-cover"
-                  />
+              <div className="flex items-center space-x-4 relative">
+                {/* Avatar with Unread Badge */}
+                <div className="relative flex-shrink-0">
+                  <div className={`relative w-16 h-16 rounded-full overflow-hidden ring-2 ring-offset-2 ring-offset-background ${
+                    match.unreadCount > 0 ? 'ring-primary' : 'ring-border'
+                  }`}>
+                    <img
+                      src={match.photos[0] || '/default-avatar.png'}
+                      alt={match.name}
+                      className="w-full h-full object-cover transition-smooth hover:scale-110"
+                    />
+                  </div>
                   {match.unreadCount > 0 && (
-                    <div className="absolute -top-1 -right-1 bg-primary-500 text-white text-xs rounded-full w-6 h-6 flex items-center justify-center">
-                      {match.unreadCount}
+                    <div className={`badge-unread absolute -top-1 -right-1 w-6 h-6 flex items-center justify-center text-xs font-bold shadow-modern`}>
+                      {match.unreadCount > 99 ? '99+' : match.unreadCount}
                     </div>
                   )}
                 </div>
                 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between mb-1">
-                    <h3 className="text-lg font-semibold text-gray-900 truncate">
+                {/* Content */}
+                <div className="flex-1 min-w-0 pr-16">
+                  <div className="flex items-center justify-between mb-2">
+                    <h3 className="text-lg font-semibold text-foreground truncate">
                       {match.name}
                     </h3>
                     {match.lastMessageTime && (
-                      <span className="text-sm text-gray-500">
+                      <span className="text-sm text-muted-foreground whitespace-nowrap ml-2 flex-shrink-0">
                         {formatTime(match.lastMessageTime)}
                       </span>
                     )}
                   </div>
                   
-                  {match.lastMessage && (
-                    <p className="text-gray-600 truncate">
+                  {match.lastMessage ? (
+                    <p className="text-muted-foreground truncate text-sm">
                       {match.lastMessage}
+                    </p>
+                  ) : (
+                    <p className="text-muted-foreground text-sm italic">
+                      No messages yet
                     </p>
                   )}
                 </div>
+
+                {/* Eye Icon - View Profile Button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    navigate(`/profile/${match.id}`);
+                  }}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 p-2.5 rounded-full bg-muted hover:bg-primary hover:text-primary-foreground transition-smooth z-10 shadow-modern hover:shadow-primary focus-visible-modern"
+                  aria-label="View Profile"
+                >
+                  <Eye className="w-4 h-4" />
+                </button>
               </div>
+              
+              {/* Unread Indicator Line */}
+              {match.unreadCount > 0 && (
+                <div className="absolute left-0 top-0 bottom-0 w-1 bg-gradient-to-b from-primary to-secondary rounded-l-2xl"></div>
+              )}
             </div>
           ))}
         </div>

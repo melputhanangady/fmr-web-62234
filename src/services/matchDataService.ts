@@ -65,7 +65,6 @@ export const getSuccessfulMatches = async (): Promise<any[]> => {
       return [];
     }
 
-    console.log('Fetching successful matches...');
     
     // Get all users
     const usersRef = collection(db, 'users');
@@ -89,14 +88,12 @@ export const getSuccessfulMatches = async (): Promise<any[]> => {
       
       // For each match ID, find users who share the same match ID
       userMatches.forEach((matchId: string) => {
-        console.log(`Processing match ID: ${matchId}`);
         
         // Find all users who have this match ID
         const usersWithThisMatch = Array.from(usersMap.values()).filter(user => 
           user.matches && user.matches.includes(matchId)
         );
         
-        console.log(`Users with match ${matchId}:`, usersWithThisMatch.map(u => u.name));
         
         // If we have exactly 2 users with this match ID, they are matched
         if (usersWithThisMatch.length === 2) {
@@ -108,7 +105,6 @@ export const getSuccessfulMatches = async (): Promise<any[]> => {
           if (!processedPairs.has(pairKey)) {
             processedPairs.add(pairKey);
             
-            console.log(`✅ Mutual match found: ${user1.name} & ${user2.name} (Match ID: ${matchId})`);
             successfulMatches.push({
               user1Id: user1.id,
               user1Data: user1,
@@ -118,17 +114,10 @@ export const getSuccessfulMatches = async (): Promise<any[]> => {
             });
           }
         } else {
-          console.log(`❌ Match ${matchId} has ${usersWithThisMatch.length} users (expected 2)`);
         }
       });
     });
     
-    console.log(`Total successful matches found: ${successfulMatches.length}`);
-    console.log('Successful matches:', successfulMatches.map(m => ({
-      user1: m.user1Data.name,
-      user2: m.user2Data.name,
-      matchId: m.matchId
-    })));
     
     return successfulMatches;
   } catch (error) {
