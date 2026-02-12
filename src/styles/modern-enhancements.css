@@ -1,0 +1,629 @@
+/* Modern UI Enhancements for FindMyRib */
+
+/* ============================================
+   GLASSMORPHISM EFFECTS
+   ============================================ */
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.1);
+}
+
+.glass-card-dark {
+  background: rgba(30, 30, 30, 0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+}
+
+/* ============================================
+   ENHANCED CARDS
+   ============================================ */
+.modern-card {
+  @apply bg-white rounded-2xl shadow-sm;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border: 1px solid hsl(var(--border));
+}
+
+.modern-card:hover {
+  @apply shadow-xl;
+  transform: translateY(-2px);
+  border-color: hsl(var(--primary) / 0.2);
+}
+
+.modern-card-active {
+  @apply shadow-lg;
+  border-color: hsl(var(--primary));
+  background: linear-gradient(135deg, 
+    hsl(var(--card)) 0%, 
+    hsl(var(--primary) / 0.05) 100%
+  );
+}
+
+/* ============================================
+   ENHANCED BUTTONS
+   ============================================ */
+.btn-modern {
+  @apply px-6 py-3 rounded-xl font-semibold;
+  @apply transition-all duration-300 ease-out;
+  @apply shadow-md hover:shadow-lg;
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-modern::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+  transition: left 0.5s;
+}
+
+.btn-modern:hover::before {
+  left: 100%;
+}
+
+.btn-modern-primary {
+  @apply bg-primary text-primary-foreground;
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.8));
+}
+
+.btn-modern-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -5px hsl(var(--primary) / 0.4);
+}
+
+.btn-modern-secondary {
+  @apply bg-secondary text-secondary-foreground;
+  background: linear-gradient(135deg, hsl(var(--secondary)), hsl(var(--secondary) / 0.8));
+}
+
+/* ============================================
+   SMOOTH ANIMATIONS
+   ============================================ */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fadeInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -1000px 0;
+  }
+  100% {
+    background-position: 1000px 0;
+  }
+}
+
+.animate-fade-in-up {
+  animation: fadeInUp 0.5s ease-out;
+}
+
+.animate-fade-in-down {
+  animation: fadeInDown 0.5s ease-out;
+}
+
+.animate-slide-in-right {
+  animation: slideInRight 0.4s ease-out;
+}
+
+.animate-slide-in-left {
+  animation: slideInLeft 0.4s ease-out;
+}
+
+.animate-scale-in {
+  animation: scaleIn 0.3s ease-out;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+/* ============================================
+   HERO / LANDING
+   ============================================ */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-12px) rotate(5deg); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.6s ease-out forwards;
+}
+
+.animate-float {
+  animation: float 4s ease-in-out infinite;
+}
+
+.gradient-hero {
+  background: linear-gradient(
+    135deg,
+    hsl(var(--background) / 0.97) 0%,
+    hsl(var(--primary) / 0.15) 50%,
+    hsl(var(--secondary) / 0.12) 100%
+  );
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--secondary)));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.font-display {
+  font-family: inherit;
+}
+
+/* ============================================
+   DISCOVER CARD STACK
+   ============================================ */
+.discover-card-stack {
+  position: relative;
+  width: 100%;
+  min-height: 420px;
+  padding-bottom: 1rem;
+}
+
+.discover-card-stack .discover-card-back-2,
+.discover-card-stack .discover-card-back-1,
+.discover-card-stack .discover-card-front {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 28rem;
+  transition: transform 0.35s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+}
+
+.discover-card-stack .discover-card-back-2 {
+  z-index: 0;
+  top: 1.25rem;
+  transform: translateX(-50%) scale(0.88);
+  opacity: 0.85;
+  pointer-events: none;
+  filter: brightness(0.97);
+}
+
+.discover-card-stack .discover-card-back-1 {
+  z-index: 1;
+  top: 0.65rem;
+  transform: translateX(-50%) scale(0.94);
+  opacity: 0.92;
+  pointer-events: none;
+  filter: brightness(0.98);
+}
+
+.discover-card-stack .discover-card-front {
+  z-index: 2;
+  top: 0;
+  transform: translateX(-50%) scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Empty stack animation */
+@keyframes emptyStackFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: translateY(-8px) scale(1.02);
+    opacity: 1;
+  }
+}
+
+@keyframes emptyStackCards {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.7; }
+}
+
+@keyframes emptyStackPulse {
+  0%, 100% {
+    opacity: 0.6;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.empty-stack-illustration {
+  animation: emptyStackFloat 3s ease-in-out infinite;
+}
+
+.empty-stack-card-ghost {
+  position: absolute;
+  width: 5rem;
+  height: 7rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, hsl(var(--muted) / 0.5), hsl(var(--muted) / 0.2));
+  border: 2px dashed hsl(var(--border) / 0.8);
+  animation: emptyStackCards 2.5s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.empty-stack-card-ghost:nth-child(1) { animation-delay: 0s; left: 15%; top: 50%; transform: translateY(-50%) rotate(-8deg); }
+.empty-stack-card-ghost:nth-child(2) { animation-delay: 0.3s; left: 50%; top: 45%; margin-left: -2.5rem; transform: translateY(-50%) rotate(2deg); }
+.empty-stack-card-ghost:nth-child(3) { animation-delay: 0.6s; right: 15%; left: auto; top: 52%; transform: translateY(-50%) rotate(6deg); }
+
+/* ============================================
+   LOADING SKELETONS
+   ============================================ */
+.skeleton {
+  @apply bg-gray-200 rounded;
+  background: linear-gradient(
+    90deg,
+    hsl(var(--muted)) 0%,
+    hsl(var(--muted) / 0.5) 50%,
+    hsl(var(--muted)) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
+.skeleton-card {
+  @apply skeleton rounded-2xl;
+  height: 200px;
+}
+
+.skeleton-avatar {
+  @apply skeleton rounded-full;
+  width: 60px;
+  height: 60px;
+}
+
+.skeleton-text {
+  @apply skeleton rounded;
+  height: 16px;
+  margin-bottom: 8px;
+}
+
+.skeleton-text-short {
+  @apply skeleton-text;
+  width: 60%;
+}
+
+.skeleton-text-medium {
+  @apply skeleton-text;
+  width: 80%;
+}
+
+.skeleton-text-long {
+  @apply skeleton-text;
+  width: 100%;
+}
+
+/* ============================================
+   ENHANCED PROFILE CARDS
+   ============================================ */
+/* No overflow:hidden so image placeholder right border is not cropped by card */
+.profile-card-modern {
+  @apply modern-card p-6;
+  position: relative;
+}
+
+.profile-card-modern::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, 
+    hsl(var(--primary)), 
+    hsl(var(--secondary))
+  );
+}
+
+.profile-image-wrapper {
+  @apply relative rounded-xl overflow-hidden;
+  min-height: 18rem;
+  height: 20rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.profile-image-gradient {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40%;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.7), transparent);
+  pointer-events: none;
+}
+
+/* ============================================
+   ENHANCED MESSAGE BUBBLES
+   ============================================ */
+.message-bubble-sent {
+  @apply bg-primary text-primary-foreground rounded-2xl rounded-tr-sm px-4 py-2;
+  background: linear-gradient(135deg, hsl(var(--primary)), hsl(var(--primary) / 0.9));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.message-bubble-received {
+  @apply bg-muted text-foreground rounded-2xl rounded-tl-sm px-4 py-2;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.message-bubble-sent:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.message-bubble-received:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+/* ============================================
+   ENHANCED INPUTS
+   ============================================ */
+.input-modern {
+  @apply w-full px-4 py-3 rounded-xl;
+  @apply border border-border bg-background;
+  @apply transition-all duration-200;
+  @apply focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+}
+
+.input-modern:focus {
+  box-shadow: 0 0 0 3px hsl(var(--primary) / 0.1);
+  transform: translateY(-1px);
+}
+
+.input-modern::placeholder {
+  @apply text-muted-foreground;
+}
+
+/* ============================================
+   ENHANCED BADGES
+   ============================================ */
+.badge-modern {
+  @apply inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold;
+  @apply transition-all duration-200;
+}
+
+.badge-pulse {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.badge-unread {
+  @apply bg-red-500 text-white;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 1);
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+/* ============================================
+   ENHANCED NAVIGATION
+   ============================================ */
+.nav-item-modern {
+  @apply relative transition-all duration-300;
+  position: relative;
+}
+
+.nav-item-modern::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 50%;
+  transform: translateX(-50%) scaleX(0);
+  width: 80%;
+  height: 3px;
+  background: linear-gradient(90deg, hsl(var(--primary)), hsl(var(--secondary)));
+  border-radius: 2px;
+  transition: transform 0.3s ease;
+}
+
+.nav-item-modern.active::after {
+  transform: translateX(-50%) scaleX(1);
+}
+
+/* ============================================
+   ENHANCED EMPTY STATES
+   ============================================ */
+.empty-state {
+  @apply flex flex-col items-center justify-center py-16 px-4;
+  @apply text-center;
+}
+
+.empty-state-icon {
+  @apply text-6xl mb-4 opacity-50;
+}
+
+.empty-state-title {
+  @apply text-2xl font-bold text-foreground mb-2;
+}
+
+.empty-state-description {
+  @apply text-muted-foreground max-w-md mb-6;
+}
+
+.empty-state-action {
+  @apply btn-modern btn-modern-primary;
+}
+
+/* ============================================
+   GRADIENT BACKGROUNDS
+   ============================================ */
+.gradient-primary {
+  background: linear-gradient(135deg, 
+    hsl(var(--primary)), 
+    hsl(var(--secondary))
+  );
+}
+
+.gradient-subtle {
+  background: linear-gradient(180deg, 
+    hsl(var(--background)), 
+    hsl(var(--muted))
+  );
+}
+
+.gradient-card {
+  background: linear-gradient(135deg, 
+    hsl(var(--card)) 0%, 
+    hsl(var(--primary) / 0.02) 50%,
+    hsl(var(--card)) 100%
+  );
+}
+
+/* ============================================
+   ENHANCED SHADOWS
+   ============================================ */
+.shadow-modern {
+  box-shadow: 
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06),
+    0 0 0 1px hsl(var(--border));
+}
+
+.shadow-modern-lg {
+  box-shadow: 
+    0 10px 15px -3px rgba(0, 0, 0, 0.1),
+    0 4px 6px -2px rgba(0, 0, 0, 0.05),
+    0 0 0 1px hsl(var(--border));
+}
+
+.shadow-modern-xl {
+  box-shadow: 
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04),
+    0 0 0 1px hsl(var(--border));
+}
+
+.shadow-primary {
+  box-shadow: 0 10px 25px -5px hsl(var(--primary) / 0.3);
+}
+
+/* ============================================
+   UTILITY CLASSES
+   ============================================ */
+.transition-smooth {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.transition-bounce {
+  transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+.hover-lift {
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.hover-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15);
+}
+
+.glow-effect {
+  box-shadow: 0 0 20px hsl(var(--primary) / 0.3);
+}
+
+.glow-effect-hover:hover {
+  box-shadow: 0 0 30px hsl(var(--primary) / 0.5);
+}
+
+/* ============================================
+   RESPONSIVE ENHANCEMENTS
+   ============================================ */
+@media (max-width: 768px) {
+  .modern-card {
+    @apply rounded-xl;
+  }
+  
+  .btn-modern {
+    @apply px-4 py-2 text-sm;
+  }
+}
+
+/* ============================================
+   ACCESSIBILITY
+   ============================================ */
+.focus-visible-modern:focus-visible {
+  @apply outline-none ring-2 ring-primary ring-offset-2;
+}
+
+/* Reduce motion for accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+
+

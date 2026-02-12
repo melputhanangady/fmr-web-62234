@@ -44,7 +44,6 @@ interface UserProfile {
 const ProfileSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'profile' | 'preferences'>('profile');
   const [userRole, setUserRole] = useState<'regular' | 'matchmaker' | 'admin'>('regular');
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
@@ -168,34 +167,12 @@ const ProfileSettings: React.FC = () => {
     }));
   };
 
-  const handlePreferenceChange = (field: string, value: any) => {
-    setProfile(prev => ({
-      ...prev,
-      preferences: {
-        ...prev.preferences,
-        [field]: value
-      }
-    }));
-  };
-
   const handleInterestToggle = (interest: string) => {
     setProfile(prev => ({
       ...prev,
       interests: prev.interests.includes(interest)
         ? prev.interests.filter(i => i !== interest)
         : [...prev.interests, interest]
-    }));
-  };
-
-  const handleCityToggle = (city: string) => {
-    setProfile(prev => ({
-      ...prev,
-      preferences: {
-        ...prev.preferences,
-        cities: prev.preferences.cities.includes(city)
-          ? prev.preferences.cities.filter(c => c !== city)
-          : [...prev.preferences.cities, city]
-      }
     }));
   };
 
@@ -341,50 +318,14 @@ const ProfileSettings: React.FC = () => {
             <div className="relative z-10">
               <h1 className="text-3xl lg:text-4xl font-bold mb-2 animate-fade-in-up">Profile Settings</h1>
               <p className="text-white/90 text-base lg:text-lg animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-                Manage your profile and preferences
+                Manage your profile
               </p>
             </div>
           </div>
 
-          {/* Modern Tabs */}
-          <div className="bg-background border-b border-border">
-            <nav className="flex px-4 lg:px-6">
-              <button
-                onClick={() => setActiveTab('profile')}
-                className={`px-6 py-4 text-sm font-semibold relative transition-smooth ${
-                  activeTab === 'profile'
-                    ? 'text-primary'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                Profile
-                {activeTab === 'profile' && (
-                  <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-primary to-secondary animate-fade-in-up"></div>
-                )}
-              </button>
-              {/* Hide Preferences tab for MatchMaker users */}
-              {userRole !== 'matchmaker' && (
-                <button
-                  onClick={() => setActiveTab('preferences')}
-                  className={`px-6 py-4 text-sm font-semibold relative transition-smooth ${
-                    activeTab === 'preferences'
-                      ? 'text-primary'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Preferences
-                  {activeTab === 'preferences' && (
-                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r from-primary to-secondary animate-fade-in-up"></div>
-                  )}
-                </button>
-              )}
-            </nav>
-          </div>
-
           {/* Content */}
           <div className="p-6 lg:p-8 bg-background">
-            {activeTab === 'profile' ? (
-              <div className="space-y-8 animate-fade-in-up">
+            <div className="space-y-8 animate-fade-in-up">
                 <div>
                   <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-2">Edit Profile</h2>
                   <p className="text-muted-foreground">Update your personal information</p>
@@ -526,87 +467,6 @@ const ProfileSettings: React.FC = () => {
                   )}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-8 animate-fade-in-up">
-                <div>
-                  <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-2">Match Preferences</h2>
-                  <p className="text-muted-foreground">Customize who you see in Discover</p>
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <div className="animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-                    <label className="block text-sm font-semibold text-foreground mb-2">
-                      Min Age
-                    </label>
-                    <input
-                      type="number"
-                      min="18"
-                      max="100"
-                      value={profile.preferences.minAge}
-                      onChange={(e) => handlePreferenceChange('minAge', parseInt(e.target.value))}
-                      className="input-modern"
-                    />
-                  </div>
-                  <div className="animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-                    <label className="block text-sm font-semibold text-foreground mb-2">
-                      Max Age
-                    </label>
-                    <input
-                      type="number"
-                      min="18"
-                      max="100"
-                      value={profile.preferences.maxAge}
-                      onChange={(e) => handlePreferenceChange('maxAge', parseInt(e.target.value))}
-                      className="input-modern"
-                    />
-                  </div>
-                </div>
-
-                <div className="animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-                  <label className="block text-sm font-semibold text-foreground mb-2">
-                    Interested in
-                  </label>
-                  <select
-                    value={profile.preferences.interestedIn}
-                    onChange={(e) => handlePreferenceChange('interestedIn', e.target.value)}
-                    className="input-modern"
-                  >
-                    <option value="both">Everyone</option>
-                    <option value="men">Men</option>
-                    <option value="women">Women</option>
-                  </select>
-                </div>
-
-                <div className="animate-fade-in-up" style={{ animationDelay: '0.25s' }}>
-                  <label className="block text-sm font-semibold text-foreground mb-3">
-                    Cities to match in <span className="text-muted-foreground font-normal">(optional)</span>
-                  </label>
-                  <div className="modern-card p-4 max-h-60 overflow-y-auto">
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                      {CITIES.map((city, index) => (
-                        <button
-                          key={city}
-                          onClick={() => handleCityToggle(city)}
-                          className={`px-3 py-2 rounded-xl text-sm font-medium transition-smooth focus-visible-modern min-h-[40px] ${
-                            profile.preferences.cities.includes(city)
-                              ? 'bg-secondary text-secondary-foreground shadow-modern hover:scale-[1.05] active:scale-[0.95]'
-                              : 'bg-muted text-foreground hover:bg-muted/80 hover:scale-[1.02] active:scale-[0.98] border border-border'
-                          }`}
-                          style={{ animationDelay: `${index * 0.02}s` }}
-                        >
-                          {city}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  {profile.preferences.cities.length > 0 && (
-                    <p className="text-sm text-muted-foreground mt-3 font-medium">
-                      {profile.preferences.cities.length} {profile.preferences.cities.length === 1 ? 'city' : 'cities'} selected
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
 
             {/* Enhanced Action Buttons */}
             <div className="flex flex-col space-y-3 mt-10 pt-8 border-t border-border animate-fade-in-up">

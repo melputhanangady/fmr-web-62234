@@ -15,7 +15,9 @@ import SignupOrRedirect from './pages/Auth/SignupOrRedirect';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Waitlist from './pages/Waitlist';
-import ProfileSetup from './pages/Onboarding/ProfileSetup';
+import PalettePreview from './pages/Design/PalettePreview';
+import ProfileSetupRevamp from './pages/Onboarding/ProfileSetupRevamp';
+import PreferencesRevamp from './pages/Preferences/PreferencesRevamp';
 import DiscoverQueue from './pages/Discover/DiscoverQueue';
 import MatchesList from './pages/Matches/MatchesList';
 import ChatRoom from './pages/Chat/ChatRoom';
@@ -51,13 +53,24 @@ function App() {
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/waitlist" element={<Waitlist />} />
+            <Route path="/palette-preview" element={<PalettePreview />} />
             
             {/* Protected routes */}
             <Route 
               path="/onboarding" 
               element={
                 <ProtectedRoute requireProfile={false}>
-                  <ProfileSetup />
+                  <ProfileSetupRevamp />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/preferences" 
+              element={
+                <ProtectedRoute>
+                  <AppLayout>
+                    <PreferencesRevamp />
+                  </AppLayout>
                 </ProtectedRoute>
               } 
             />
