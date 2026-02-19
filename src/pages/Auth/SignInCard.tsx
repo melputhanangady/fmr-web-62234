@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { useWaitlistCampaign } from '../../contexts/WaitlistCampaignContext';
 import { Button } from '@/components/ui/button';
@@ -13,8 +13,11 @@ const SignInCard: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { toast } = useToast();
   const { isCampaignActive, loading: campaignLoading } = useWaitlistCampaign();
+  const redirectTo = searchParams.get('redirect') || '/';
+  const verified = searchParams.get('verified') === '1';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -29,8 +32,8 @@ const SignInCard: React.FC = () => {
     try {
       setLoading(true);
       await login(email, password);
-      toast({ title: 'Success', description: 'Welcome back!' });
-      navigate('/');
+      toast({ title: 'Success', description: verified ? 'Email verified! Welcome back.' : 'Welcome back!' });
+      navigate(redirectTo, { replace: true });
     } catch (error: any) {
       console.error('Login error:', error);
       toast({
@@ -47,7 +50,9 @@ const SignInCard: React.FC = () => {
     <Card className="w-full max-w-md shadow-modern border-border bg-card/95 backdrop-blur-sm animate-fade-in [animation-delay:200ms] opacity-0">
       <CardHeader className="text-center pb-2">
         <CardTitle className="text-2xl sm:text-3xl font-bold">Welcome back</CardTitle>
-        <CardDescription>Sign in to find your perfect match</CardDescription>
+        <CardDescription>
+          {verified ? 'Email verified! Sign in to continue to onboarding.' : 'Sign in to find your perfect match'}
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-5">

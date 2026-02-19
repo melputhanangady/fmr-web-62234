@@ -84,17 +84,16 @@ export const validateMiddleName = (middleName: string): ValidationResult => {
 
 export const validateLastName = (lastName: string): ValidationResult => {
   const errors: string[] = [];
-  
-  if (!lastName || lastName.trim().length === 0) {
-    errors.push('Last name is required');
-  } else if (lastName.length < 2) {
-    errors.push('Last name must be at least 2 characters');
-  } else if (lastName.length > 30) {
-    errors.push('Last name must be less than 30 characters');
-  } else if (!/^[a-zA-Z'-]+$/.test(lastName)) {
-    errors.push('Last name can only contain letters, hyphens, and apostrophes');
+  // Last name is optional; if provided, validate format and length
+  if (lastName && lastName.trim().length > 0) {
+    if (lastName.length < 2) {
+      errors.push('Last name must be at least 2 characters');
+    } else if (lastName.length > 30) {
+      errors.push('Last name must be less than 30 characters');
+    } else if (!/^[a-zA-Z'-]+$/.test(lastName)) {
+      errors.push('Last name can only contain letters, hyphens, and apostrophes');
+    }
   }
-  
   return {
     isValid: errors.length === 0,
     errors

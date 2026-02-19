@@ -1,7 +1,19 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
-import toast from 'react-hot-toast';
+import { useToast } from '@/hooks/use-toast';
+
+function getAuthErrorMessage(error: unknown): string {
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = (error as { code?: string }).code;
+    if (code === 'auth/email-already-in-use') return 'This email is already in use. Try signing in or use a different email.';
+    if (code === 'auth/weak-password') return 'Password is too weak. Please choose a stronger password.';
+    if (code === 'auth/invalid-email') return 'Please enter a valid email address.';
+    if (code === 'auth/operation-not-allowed') return 'Sign-up is not enabled. Please contact support.';
+  }
+  if (error instanceof Error) return error.message;
+  return 'Failed to create account. Please try again.';
+}
 
 const Signup: React.FC = () => {
   const [email, setEmail] = useState('');
@@ -10,34 +22,34 @@ const Signup: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const { signup } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!email || !password || !confirmPassword) {
-      toast.error('Please fill in all fields');
+      toast({ title: 'Error', description: 'Please fill in all fields', variant: 'destructive' });
       return;
     }
 
     if (password !== confirmPassword) {
-      toast.error('Passwords do not match');
+      toast({ title: 'Error', description: 'Passwords do not match', variant: 'destructive' });
       return;
     }
 
     if (password.length < 6) {
-      toast.error('Password must be at least 6 characters');
+      toast({ title: 'Error', description: 'Password must be at least 6 characters', variant: 'destructive' });
       return;
     }
 
     try {
       setLoading(true);
       await signup(email, password);
-      toast.success('Account created successfully!');
-      // Let ProtectedRoute handle the redirect logic
-      navigate('/');
-    } catch (error: any) {
+      toast({ title: 'Success', description: 'Account created. Check your email and click the link to continue.' });
+      navigate('/verify-email');
+    } catch (error) {
       console.error('Signup error:', error);
-      toast.error(error.message || 'Failed to create account');
+      toast({ title: 'Error', description: getAuthErrorMessage(error), variant: 'destructive' });
     } finally {
       setLoading(false);
     }

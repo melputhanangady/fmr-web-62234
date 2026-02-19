@@ -27,6 +27,19 @@ export const getPotentialMatches = async (currentUserId: string, userData: User)
       ...doc.data()
     })) as User[];
 
+    // Target gender: show only opposite gender of current user (or derive from interestedIn if no gender)
+    const currentGender = userData.gender as 'Male' | 'Female' | undefined;
+    const targetGenders: ('Male' | 'Female')[] =
+      currentGender === 'Female'
+        ? ['Male']
+        : currentGender === 'Male'
+          ? ['Female']
+          : userData.preferences.interestedIn === 'men'
+            ? ['Male']
+            : userData.preferences.interestedIn === 'women'
+              ? ['Female']
+              : ['Male', 'Female'];
+
     // Filter based on preferences and mutual compatibility
     const potentialMatches = allUsers.filter(user => {
       // Skip if already liked or passed
@@ -34,21 +47,22 @@ export const getPotentialMatches = async (currentUserId: string, userData: User)
         return false;
       }
 
+      // Show only opposite gender: user's gender must be in targetGenders
+      const userGender = user.gender as 'Male' | 'Female' | undefined;
+      if (userGender && !targetGenders.includes(userGender as 'Male' | 'Female')) {
+        return false;
+      }
+      // If profile has no gender, allow only when we're showing both (legacy)
+      if (!userGender && targetGenders.length === 1) return false;
+
       // Check age compatibility (both ways)
       const ageCompatible = 
         user.age >= userData.preferences.minAge && 
         user.age <= userData.preferences.maxAge &&
-        userData.age >= user.preferences.minAge && 
-        userData.age <= user.preferences.maxAge;
+        userData.age >= (user.preferences?.minAge ?? 18) && 
+        userData.age <= (user.preferences?.maxAge ?? 100);
 
       if (!ageCompatible) return false;
-
-      // Check gender preference (simplified - in real app you'd have gender field)
-      const genderCompatible = 
-        userData.preferences.interestedIn === 'both' ||
-        user.preferences.interestedIn === 'both';
-
-      if (!genderCompatible) return false;
 
       // Check city preference
       const cityCompatible = 

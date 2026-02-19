@@ -1,5 +1,6 @@
 /**
- * Onboarding – one question (or one logical group) per page, 6 steps.
+ * Main onboarding – Catholic-style flow (Welcome, basics, faith, profile, intentions).
+ * Saves to Firestore / demo-user-profile.
  */
 
 import React, { useState } from 'react';
@@ -12,131 +13,98 @@ import { savePhotosToLocal } from '../../utils/photoStorage';
 import { rateLimiter } from '../../utils/rateLimiter';
 import PhotoUpload from '../../components/PhotoUpload/PhotoUpload';
 import { useToast } from '@/hooks/use-toast';
-import {
-  validateFirstName,
-  validateMiddleName,
-  validateLastName,
-  validateAge,
-  validateBio,
-  validateCity,
-  validatePhotos,
-  validateInterests,
-  validateUserProfile,
-} from '../../utils/validation';
+import { validateUserProfile } from '../../utils/validation';
 import { InputSanitizer } from '../../utils/sanitizer';
+import {
+  TOTAL_STEPS,
+  GENDER_OPTIONS,
+  PRAYER_FREQUENCY_OPTIONS,
+  MARITAL_STATUS_OPTIONS,
+  MARRIAGE_TIMELINE_OPTIONS,
+  CITIES,
+  INTERESTS,
+  defaultCatholicOnboardingData,
+  marriageTimelineToYears,
+  interestedInFromGender,
+  type CatholicOnboardingData,
+} from './constants/catholicOnboarding';
 
-const INTERESTS = [
-  'Travel', 'Music', 'Sports', 'Art', 'Food', 'Movies', 'Books', 'Fitness',
-  'Photography', 'Dancing', 'Gaming', 'Cooking', 'Nature', 'Technology',
-  'Fashion', 'Adventure', 'Yoga', 'Coffee', 'Wine', 'Pets',
-];
-
-const PERSONALITY_TRAITS = [
-  'Adventurous', 'Creative', 'Optimistic', 'Independent', 'Caring', 'Funny',
-  'Intellectual', 'Spontaneous', 'Organized', 'Relaxed', 'Ambitious', 'Loyal',
-  'Honest', 'Confident', 'Humble', 'Passionate', 'Calm', 'Energetic',
-];
-
-const CITIES = [
-  'New York', 'Los Angeles', 'Chicago', 'Houston', 'Phoenix', 'Philadelphia',
-  'San Antonio', 'San Diego', 'Dallas', 'San Jose', 'Austin', 'Jacksonville',
-  'Fort Worth', 'Columbus', 'Charlotte', 'San Francisco', 'Indianapolis',
-  'Seattle', 'Denver', 'Washington', 'Boston', 'El Paso', 'Nashville',
-  'Detroit', 'Oklahoma City', 'Portland', 'Las Vegas', 'Memphis', 'Louisville',
-  'Miami',
-];
-
-const GENDER_OPTIONS = ['Male', 'Female'];
-
-const STEPS = [
-  'Name',
-  'Gender & Age',
-  'City',
-  'Bio & Describe yourself',
-  'Photos',
-  'Interests',
-];
+const INTERESTS_MIN = 5;
+const INTERESTS_MAX = 15;
+const PHOTOS_MIN = 3;
 
 const ProfileSetupRevamp: React.FC = () => {
   const [step, setStep] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [data, setData] = useState<CatholicOnboardingData>(defaultCatholicOnboardingData);
   const { currentUser } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  const [formData, setFormData] = useState({
-    firstName: '',
-    middleName: '',
-    lastName: '',
-    gender: '',
-    age: '',
-    city: '',
-    bio: '',
-    personality: [] as string[],
-    photos: [] as string[],
-    interests: [] as string[],
-    preferences: {
-      minAge: 18,
-      maxAge: 35,
-      interestedIn: 'both' as 'men' | 'women' | 'both',
-      cities: [] as string[],
-    },
-  });
-
-  const handleInputChange = (field: string, value: string | number | string[]) => {
-    setFormData((prev) => ({ ...prev, [field]: value }));
-  };
-
-  const handlePersonalityToggle = (trait: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      personality: prev.personality.includes(trait)
-        ? prev.personality.filter((p) => p !== trait)
-        : [...prev.personality, trait],
-    }));
-  };
-
-  const handleInterestToggle = (interest: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      interests: prev.interests.includes(interest)
-        ? prev.interests.filter((i) => i !== interest)
-        : [...prev.interests, interest],
-    }));
+  const update = (partial: Partial<CatholicOnboardingData>) => {
+    setData((prev) => ({ ...prev, ...partial }));
   };
 
   const validateStep = (s: number): string[] => {
-    const errors: string[] = [];
-    if (s === 0) {
-      errors.push(...validateFirstName(formData.firstName).errors);
-      errors.push(...validateMiddleName(formData.middleName).errors);
-      errors.push(...validateLastName(formData.lastName).errors);
-    }
+    const errs: string[] = [];
     if (s === 1) {
-      errors.push(...validateAge(formData.age).errors);
+      if (!data.firstName?.trim()) errs.push('First name is required');
+      else if (data.firstName.trim().length < 2) errs.push('First name must be at least 2 characters');
     }
     if (s === 2) {
-      errors.push(...validateCity(formData.city).errors);
+      if (!data.birthDate) errs.push('Please enter your birth date');
+      else {
+        const age = Math.floor((Date.now() - new Date(data.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+        if (age < 18) errs.push('You must be at least 18');
+        if (age > 120) errs.push('Please check your birth date');
+      }
     }
     if (s === 3) {
-      errors.push(...validateBio(formData.bio).errors);
+      if (!data.gender) errs.push('Please select your gender');
     }
     if (s === 4) {
-      errors.push(...validatePhotos(formData.photos, true).errors);
+      if (!data.city?.trim()) errs.push('City is required');
     }
     if (s === 5) {
-      errors.push(...validateInterests(formData.interests).errors);
+      if (!data.prayerFrequency) errs.push('Please select an option');
     }
-    return errors;
+    if (s === 6) {
+      if (!data.maritalStatus) errs.push('Please select your marital status');
+    }
+    if (s === 7) {
+      if (data.sexWithinMarriageOnly === null) errs.push('Please select Yes or No');
+    }
+    if (s === 8) {
+      if (data.photos.length < PHOTOS_MIN) errs.push(`Please upload at least ${PHOTOS_MIN} photos`);
+    }
+    if (s === 9) {
+      if (data.interests.length < INTERESTS_MIN) errs.push(`Pick at least ${INTERESTS_MIN} interests`);
+      if (data.interests.length > INTERESTS_MAX) errs.push(`Pick at most ${INTERESTS_MAX} interests`);
+    }
+    if (s === 10) {
+      if (!data.marriageTimeline) errs.push('Please select when you intend to get married');
+    }
+    return errs;
   };
 
   const handleNext = () => {
-    const errs = validateStep(step);
-    if (errs.length > 0) {
-      toast({ title: 'Validation', description: errs[0], variant: 'destructive' });
+    if (step === 0) {
+      setData((prev) => ({ ...prev, agreedToValues: true }));
+      setStep(1);
       return;
     }
-    if (step < STEPS.length - 1) setStep((prev) => prev + 1);
+    if (step >= 1 && step <= 10) {
+      const errs = validateStep(step);
+      if (errs.length > 0) {
+        toast({ title: 'Validation', description: errs[0], variant: 'destructive' });
+        return;
+      }
+    }
+    if (step === TOTAL_STEPS - 1) {
+      handleSubmit();
+      return;
+    }
+    setStep((prev) => Math.min(prev + 1, TOTAL_STEPS - 1));
   };
 
   const handleBack = () => {
@@ -145,32 +113,44 @@ const ProfileSetupRevamp: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!currentUser) return;
+    if (!currentUser.emailVerified) {
+      toast({ title: 'Verify your email', description: 'Please verify your email before creating a profile.', variant: 'destructive' });
+      return;
+    }
 
-    const errs = validateStep(step);
+    const errs = validateStep(1).length ? validateStep(1) : [];
+    [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((s) => errs.push(...validateStep(s)));
     if (errs.length > 0) {
       toast({ title: 'Validation', description: errs[0], variant: 'destructive' });
       return;
     }
 
-    const name = `${formData.firstName} ${formData.middleName} ${formData.lastName}`.trim();
-    const sanitized = {
-      name: InputSanitizer.sanitizeText(name),
-      firstName: InputSanitizer.sanitizeText(formData.firstName),
-      middleName: InputSanitizer.sanitizeText(formData.middleName),
-      lastName: InputSanitizer.sanitizeText(formData.lastName),
-      bio: InputSanitizer.sanitizeHtml(formData.bio),
-      city: InputSanitizer.sanitizeText(formData.city),
-      interests: formData.interests.map((i) => InputSanitizer.sanitizeText(i)),
+    const age = Math.floor((Date.now() - new Date(data.birthDate).getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+    const firstName = InputSanitizer.sanitizeText(data.firstName);
+    const lastName = ''; // optional; not collected in this flow
+    const name = lastName ? `${firstName} ${lastName}`.trim() : firstName;
+    const bio = 'Complete your bio in Profile settings.';
+    const city = InputSanitizer.sanitizeText(data.city);
+    const interests = data.interests.slice(0, 10).map((i) => InputSanitizer.sanitizeText(i));
+    const marriageTimelineYears = marriageTimelineToYears[data.marriageTimeline as keyof typeof marriageTimelineToYears] ?? 2;
+    const preferences = {
+      minAge: 18,
+      maxAge: 35,
+      interestedIn: interestedInFromGender(data.gender),
+      cities: [] as string[],
+      marriageTimelineYears,
     };
 
-    const preferences = {
-      ...formData.preferences,
-      marriageTimelineYears: 2,
-    };
     const profilePayload = {
-      ...sanitized,
-      age: parseInt(formData.age, 10),
-      photos: formData.photos,
+      name,
+      firstName,
+      middleName: '',
+      lastName,
+      age,
+      bio,
+      city,
+      interests,
+      photos: data.photos,
       preferences,
     };
 
@@ -189,12 +169,22 @@ const ProfileSetupRevamp: React.FC = () => {
     setLoading(true);
     try {
       const userData = {
-        ...sanitized,
-        age: parseInt(formData.age, 10),
-        gender: formData.gender,
-        personality: formData.personality,
-        photos: formData.photos,
+        name,
+        firstName,
+        middleName: '',
+        lastName,
+        age,
+        bio,
+        city,
+        interests,
+        photos: data.photos,
+        personality: [] as string[],
         preferences,
+        gender: data.gender,
+        birthDate: data.birthDate,
+        prayerFrequency: data.prayerFrequency,
+        maritalStatus: data.maritalStatus,
+        sexWithinMarriageOnly: data.sexWithinMarriageOnly,
         createdAt: new Date(),
         likedUsers: [] as string[],
         passedUsers: [] as string[],
@@ -203,7 +193,7 @@ const ProfileSetupRevamp: React.FC = () => {
 
       if (isDemoMode()) {
         localStorage.setItem('demo-user-profile', JSON.stringify(userData));
-        savePhotosToLocal(currentUser.uid, formData.photos);
+        savePhotosToLocal(currentUser.uid, data.photos);
         toast({ title: 'Success', description: 'Profile created successfully! (Demo mode)' });
         navigate('/discover');
       } else {
@@ -213,13 +203,17 @@ const ProfileSetupRevamp: React.FC = () => {
           middleName: userData.middleName,
           lastName: userData.lastName,
           age: userData.age,
-          gender: userData.gender,
           bio: userData.bio,
           city: userData.city,
           interests: userData.interests,
           personality: userData.personality,
           photos: userData.photos,
           preferences: userData.preferences,
+          gender: userData.gender,
+          birthDate: userData.birthDate,
+          prayerFrequency: userData.prayerFrequency,
+          maritalStatus: userData.maritalStatus,
+          sexWithinMarriageOnly: userData.sexWithinMarriageOnly,
           createdAt: userData.createdAt,
           likedUsers: userData.likedUsers,
           passedUsers: userData.passedUsers,
@@ -232,246 +226,297 @@ const ProfileSetupRevamp: React.FC = () => {
         }
         toast({ title: 'Success', description: 'Profile created successfully!' });
         await new Promise((r) => setTimeout(r, 2000));
-        const timestamp = Date.now();
-        window.location.href = `/discover?t=${timestamp}`;
+        window.location.href = `/discover?t=${Date.now()}`;
       }
-    } catch (e: any) {
-      toast({ title: 'Error', description: e?.message || 'Something went wrong', variant: 'destructive' });
+    } catch (e: unknown) {
+      const message = e instanceof Error ? e.message : 'Something went wrong';
+      toast({ title: 'Error', description: String(message), variant: 'destructive' });
     } finally {
       setLoading(false);
     }
   };
 
-  const isLastStep = step === STEPS.length - 1;
+  const showBack = step > 0 && step < TOTAL_STEPS - 1;
+  const showProgress = step > 0 && step < TOTAL_STEPS - 1;
+  const progressSteps = TOTAL_STEPS - 2;
+  const progress = showProgress ? (step / progressSteps) * 100 : 0;
 
   return (
-    <div className="min-h-screen gradient-subtle p-4 md:p-8">
+    <div className="min-h-screen bg-background p-4 md:p-8">
       <div className="max-w-lg mx-auto">
-        <div className="mb-8">
-          <h1 className="text-2xl font-bold text-foreground">Profile setup</h1>
-          <div className="flex gap-1 mt-3">
-            {STEPS.map((_, i) => (
-              <div
-                key={i}
-                className={`h-1 flex-1 rounded-full transition-colors ${
-                  i <= step ? 'bg-primary' : 'bg-muted'
-                }`}
-              />
-            ))}
+        {showProgress && (
+          <div className="mb-6">
+            <div className="h-1 w-full rounded-full bg-muted overflow-hidden">
+              <div className="h-full bg-primary transition-all duration-300" style={{ width: `${progress}%` }} />
+            </div>
+            <p className="text-sm text-muted-foreground mt-1">
+              Step {step} of {progressSteps}
+            </p>
           </div>
-          <p className="text-sm text-muted-foreground mt-2">
-            Step {step + 1} of {STEPS.length}: {STEPS[step]}
-          </p>
-        </div>
+        )}
 
         <div className="bg-card border border-border rounded-2xl shadow-modern p-6 md:p-8">
-          {/* Step 0: First, Middle, Last name */}
+          {/* Step 0: Welcome */}
           {step === 0 && (
+            <div className="space-y-6">
+              <h1 className="text-2xl font-bold text-foreground">Welcome</h1>
+              <p className="text-muted-foreground">
+                As you begin this journey, keep in mind our core values: intentionality, respect, and community.
+                Please adhere to these values at all times so we can cultivate a space where individuals build
+                lasting, Christ-centered relationships.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                You can finish the rest of your profile later, or update it anytime under Edit Profile.
+              </p>
+              <p className="text-xs text-muted-foreground text-center">
+                Please adhere to our <a href="/about" className="underline text-primary">Safety Protocol</a>.
+                Inappropriate behavior will result in your account being permanently blocked.
+              </p>
+            </div>
+          )}
+
+          {step === 1 && (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">What’s your name?</h2>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">First name *</label>
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">Let&apos;s get the basics</p>
+              <h2 className="text-xl font-semibold text-foreground">What&apos;s your first name?</h2>
+              <div className="relative">
                 <input
                   type="text"
-                  value={formData.firstName}
-                  onChange={(e) => handleInputChange('firstName', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring focus:border-transparent bg-background"
+                  value={data.firstName}
+                  onChange={(e) => update({ firstName: e.target.value })}
+                  className="w-full px-4 py-3 border-b border-input bg-transparent focus:ring-0 focus:border-primary focus:outline-none"
                   placeholder="First name"
                   maxLength={30}
                 />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Middle name</label>
-                <input
-                  type="text"
-                  value={formData.middleName}
-                  onChange={(e) => handleInputChange('middleName', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring focus:border-transparent bg-background"
-                  placeholder="Middle name (optional)"
-                  maxLength={30}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Last name *</label>
-                <input
-                  type="text"
-                  value={formData.lastName}
-                  onChange={(e) => handleInputChange('lastName', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring focus:border-transparent bg-background"
-                  placeholder="Last name"
-                  maxLength={30}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Step 1: Gender & Age */}
-          {step === 1 && (
-            <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">Gender & age</h2>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Gender</label>
-                <select
-                  value={formData.gender}
-                  onChange={(e) => handleInputChange('gender', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring bg-background"
-                >
-                  <option value="">Select</option>
-                  {GENDER_OPTIONS.map((g) => (
-                    <option key={g} value={g}>{g}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Age *</label>
-                <input
-                  type="number"
-                  min={18}
-                  max={100}
-                  value={formData.age}
-                  onChange={(e) => handleInputChange('age', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring bg-background"
-                  placeholder="18+"
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Step 2: City */}
-          {step === 2 && (
-            <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">Where are you located?</h2>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">City *</label>
-                <select
-                  value={formData.city}
-                  onChange={(e) => handleInputChange('city', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring bg-background"
-                >
-                  <option value="">Select your city</option>
-                  {CITIES.map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {/* Step 3: Bio & Describe yourself (word cloud) */}
-          {step === 3 && (
-            <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">Bio & describe yourself</h2>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-1">Short bio *</label>
-                <textarea
-                  value={formData.bio}
-                  onChange={(e) => handleInputChange('bio', e.target.value)}
-                  className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring bg-background resize-none"
-                  placeholder="Tell us about yourself..."
-                  rows={4}
-                  maxLength={500}
-                />
-                <p className="text-xs text-muted-foreground mt-1">{formData.bio.length}/500</p>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-foreground mb-2">Describe yourself (word cloud)</label>
-                <p className="text-sm text-muted-foreground mb-3">Tap words that describe you</p>
-                <div className="flex flex-wrap gap-2">
-                  {PERSONALITY_TRAITS.map((trait) => (
-                    <button
-                      key={trait}
-                      type="button"
-                      onClick={() => handlePersonalityToggle(trait)}
-                      className={`px-3 py-1.5 rounded-full text-sm font-medium transition-colors ${
-                        formData.personality.includes(trait)
-                          ? 'bg-primary text-primary-foreground'
-                          : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                      }`}
-                    >
-                      {trait}
-                    </button>
-                  ))}
-                </div>
-                {formData.personality.length > 0 && (
-                  <p className="text-xs text-muted-foreground mt-2">Selected: {formData.personality.join(', ')}</p>
+                {data.firstName && (
+                  <button type="button" onClick={() => update({ firstName: '' })} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear">✕</button>
                 )}
               </div>
             </div>
           )}
 
-          {/* Step 4: Photos */}
-          {step === 4 && (
+          {step === 2 && (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">Upload photos</h2>
-              <p className="text-sm text-muted-foreground">At least one photo required, up to 6.</p>
-              <PhotoUpload
-                onPhotosChange={(urls) => handleInputChange('photos', urls)}
-                maxPhotos={6}
-                currentPhotos={formData.photos}
-                userId={currentUser?.uid}
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">Let&apos;s get the basics</p>
+              <h2 className="text-xl font-semibold text-foreground">When were you born?</h2>
+              <p className="text-sm text-muted-foreground">We use this to calculate the age on your profile.</p>
+              <input
+                type="date"
+                value={data.birthDate}
+                onChange={(e) => update({ birthDate: e.target.value })}
+                className="w-full px-4 py-3 border border-input rounded-xl focus:ring-2 focus:ring-ring bg-background"
+                max={new Date().toISOString().slice(0, 10)}
               />
             </div>
           )}
 
-          {/* Step 5: Interests */}
+          {step === 3 && (
+            <div className="space-y-5">
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">Let&apos;s get the basics</p>
+              <h2 className="text-xl font-semibold text-foreground">What&apos;s your gender?</h2>
+              <div className="space-y-2">
+                {GENDER_OPTIONS.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => update({ gender: opt })}
+                    className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
+                      data.gender === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 4 && (
+            <div className="space-y-5">
+              <p className="text-sm text-muted-foreground uppercase tracking-wide">Let&apos;s get the basics</p>
+              <h2 className="text-xl font-semibold text-foreground">What city do you live in?</h2>
+              <p className="text-sm text-muted-foreground">This helps us locate matches in your area.</p>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={data.city}
+                  onChange={(e) => update({ city: e.target.value })}
+                  className="w-full px-4 py-3 border-b border-input bg-transparent focus:ring-0 focus:border-primary focus:outline-none"
+                  placeholder="City"
+                  list="profile-city-suggestions"
+                />
+                <datalist id="profile-city-suggestions">
+                  {CITIES.map((c) => <option key={c} value={c} />)}
+                </datalist>
+                {data.city && (
+                  <button type="button" onClick={() => update({ city: '' })} className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label="Clear">✕</button>
+                )}
+              </div>
+            </div>
+          )}
+
           {step === 5 && (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">What are you into?</h2>
-              <p className="text-sm text-muted-foreground">Select at least one, up to 10.</p>
+              <h2 className="text-xl font-semibold text-foreground">How often do you pray?</h2>
+              <div className="space-y-2">
+                {PRAYER_FREQUENCY_OPTIONS.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => update({ prayerFrequency: opt })}
+                    className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
+                      data.prayerFrequency === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 6 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">What&apos;s your marital status?</h2>
+              <div className="space-y-2">
+                {MARITAL_STATUS_OPTIONS.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => update({ maritalStatus: opt })}
+                    className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
+                      data.maritalStatus === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 7 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">
+                Do you believe that sex belongs solely within the bonds of marriage?
+              </h2>
+              <div className="flex gap-4">
+                {(['Yes', 'No'] as const).map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => update({ sexWithinMarriageOnly: opt === 'Yes' })}
+                    className={`flex-1 px-4 py-3 rounded-xl border transition-colors flex items-center justify-center gap-2 ${
+                      data.sexWithinMarriageOnly === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {(opt === 'Yes' && data.sexWithinMarriageOnly === true) || (opt === 'No' && data.sexWithinMarriageOnly === false) ? '✓ ' : ''}
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === 8 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">Upload photos</h2>
+              <p className="text-sm text-muted-foreground">
+                You need to upload at least {PHOTOS_MIN} photos to continue. You can change them later.
+              </p>
+              <PhotoUpload
+                onPhotosChange={(urls) => update({ photos: urls })}
+                maxPhotos={6}
+                currentPhotos={data.photos}
+                userId={currentUser?.uid}
+              />
+              {data.photos.length > 0 && (
+                <span className="inline-block mt-2 text-xs font-medium text-primary bg-primary/10 px-2 py-1 rounded">
+                  First photo is your main profile photo
+                </span>
+              )}
+            </div>
+          )}
+
+          {step === 9 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">What are your interests?</h2>
+              <p className="text-sm text-muted-foreground">
+                Pick at least {INTERESTS_MIN} interests (and up to {INTERESTS_MAX}) to make your profile stand out!
+              </p>
               <div className="flex flex-wrap gap-2">
                 {INTERESTS.map((interest) => (
                   <button
                     key={interest}
                     type="button"
-                    onClick={() => handleInterestToggle(interest)}
-                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                      formData.interests.includes(interest)
-                        ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                    onClick={() => {
+                      const next = data.interests.includes(interest)
+                        ? data.interests.filter((i) => i !== interest)
+                        : data.interests.length >= INTERESTS_MAX ? data.interests : [...data.interests, interest];
+                      update({ interests: next });
+                    }}
+                    disabled={!data.interests.includes(interest) && data.interests.length >= INTERESTS_MAX}
+                    className={`px-3 py-2 rounded-full text-sm font-medium transition-colors disabled:opacity-50 ${
+                      data.interests.includes(interest) ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/80'
                     }`}
                   >
                     {interest}
                   </button>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground">{formData.interests.length}/10 selected</p>
+              <p className="text-sm text-muted-foreground">
+                {data.interests.length} selected (min {INTERESTS_MIN}, max {INTERESTS_MAX})
+              </p>
+            </div>
+          )}
+
+          {step === 10 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">When do you intend to get married?</h2>
+              <div className="grid grid-cols-2 gap-2">
+                {MARRIAGE_TIMELINE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt}
+                    type="button"
+                    onClick={() => update({ marriageTimeline: opt })}
+                    className={`px-4 py-3 rounded-xl border text-sm font-medium transition-colors ${
+                      data.marriageTimeline === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {step === TOTAL_STEPS - 1 && (
+            <div className="space-y-5">
+              <h2 className="text-xl font-semibold text-foreground">You&apos;re all set</h2>
+              <p className="text-muted-foreground">
+                You can finish the rest of your profile later, or update it anytime under Edit Profile.
+              </p>
             </div>
           )}
 
           <div className="flex gap-3 mt-8">
-            {step > 0 ? (
-              <button
-                type="button"
-                onClick={handleBack}
-                className="flex-1 py-3 px-4 rounded-xl border border-border bg-muted hover:bg-muted/80 text-foreground font-medium"
-              >
+            {showBack ? (
+              <button type="button" onClick={handleBack} className="flex-1 py-3 px-4 rounded-xl border border-border bg-muted hover:bg-muted/80 text-foreground font-medium">
                 Back
               </button>
-            ) : <div className="flex-1" />}
-            {isLastStep ? (
-              <button
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading}
-                className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 disabled:opacity-50"
-              >
-                {loading ? 'Saving…' : 'Complete'}
-              </button>
             ) : (
-              <button
-                type="button"
-                onClick={handleNext}
-                className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90"
-              >
-                Next
-              </button>
+              <div className="flex-1" />
             )}
+            <button
+              type="button"
+              onClick={handleNext}
+              disabled={step >= 1 && step <= 10 && validateStep(step).length > 0}
+              className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {step === TOTAL_STEPS - 1 ? (loading ? 'Saving…' : 'Continue to Discover') : step === 0 ? 'I agree' : 'Continue'}
+            </button>
           </div>
         </div>
-
-        <p className="text-center text-xs text-muted-foreground mt-6">
-          Template only – not part of main onboarding until approved.
-        </p>
       </div>
     </div>
   );

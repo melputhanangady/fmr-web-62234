@@ -5,7 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Heart, MapPin, ArrowLeft, Eye, Users } from 'lucide-react';
+import { Heart, MapPin, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { getUsersWhoLikedMe } from '../../services/notificationService';
 import { likeUser } from '../../services/matchService';
@@ -139,30 +139,14 @@ const LikedByList: React.FC = () => {
   return (
     <div className="min-h-screen gradient-subtle p-4 lg:p-6">
       <div className="max-w-6xl mx-auto animate-fade-in-up">
-        {/* Modern Header */}
-        <div className="mb-8 animate-fade-in-down">
-          <div className="modern-card p-6 mb-4">
-            <div className="flex items-center space-x-4 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-primary">
-                <Heart className="h-6 w-6 text-white fill-current" />
-              </div>
-              <div>
-                <h1 className="text-3xl lg:text-4xl font-bold text-foreground">Who Liked You</h1>
-                <p className="text-muted-foreground text-lg mt-1">People who have liked your profile</p>
-              </div>
-            </div>
-            
-            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
-              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-muted">
-                <Users className="h-4 w-4 text-primary" />
-                <span className="font-medium">{likedByUsers.length} {likedByUsers.length === 1 ? 'person' : 'people'} liked you</span>
-              </div>
-              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-muted">
-                <Heart className="h-4 w-4 text-pink-500 fill-current" />
-                <span className="font-medium">Like them back to match!</span>
-              </div>
-            </div>
-          </div>
+        {/* Header – simple layout like Matches */}
+        <div className="mb-6 animate-fade-in-down">
+          <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-2">
+            Who Liked You
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            {likedByUsers.length} {likedByUsers.length === 1 ? 'person' : 'people'}
+          </p>
         </div>
 
         {likedByUsers.length === 0 ? (

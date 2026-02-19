@@ -8,9 +8,11 @@ import { isDemoMode } from '../../utils/demoMode';
 interface ProtectedRouteProps {
   children: React.ReactNode;
   requireProfile?: boolean;
+  /** When true, allow access for unverified email (e.g. /verify-email page). */
+  allowUnverified?: boolean;
 }
 
-const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireProfile = true }) => {
+const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireProfile = true, allowUnverified = false }) => {
   const { currentUser, loading } = useAuth();
   const [profileExists, setProfileExists] = React.useState<boolean | null>(null);
   const [checkingProfile, setCheckingProfile] = React.useState(true);
@@ -71,6 +73,9 @@ const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children, requireProfil
     return <Navigate to="/login" replace />;
   }
 
+  if (currentUser && !currentUser.emailVerified && !allowUnverified) {
+    return <Navigate to="/verify-email" replace />;
+  }
 
   // If we're still checking the profile, show loading
   if (requireProfile && !hasCheckedProfile) {

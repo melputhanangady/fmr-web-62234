@@ -3,7 +3,8 @@ import {
   signInWithEmailAndPassword, 
   createUserWithEmailAndPassword, 
   signOut, 
-  onAuthStateChanged
+  onAuthStateChanged,
+  sendEmailVerification
 } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { auth } from '../config/firebase';
@@ -13,6 +14,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   signup: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  resendVerificationEmail: () => Promise<void>;
   loading: boolean;
 }
 
@@ -39,11 +41,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   };
 
   const signup = async (email: string, password: string) => {
-    await createUserWithEmailAndPassword(auth, email, password);
+    const { user } = await createUserWithEmailAndPassword(auth, email, password);
+    const handlerUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/verify-email-handler`
+      : '';
+    if (handlerUrl) {
+      await sendEmailVerification(user, { url: handlerUrl, handleCodeInApp: true });
+    }
   };
 
   const logout = async () => {
     await signOut(auth);
+  };
+
+  const resendVerificationEmail = async () => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    const handlerUrl = typeof window !== 'undefined'
+      ? `${window.location.origin}/verify-email-handler`
+      : '';
+    if (handlerUrl) {
+      await sendEmailVerification(user, { url: handlerUrl, handleCodeInApp: true });
+    }
   };
 
   useEffect(() => {
@@ -60,6 +79,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     login,
     signup,
     logout,
+    resendVerificationEmail,
     loading
   };
 

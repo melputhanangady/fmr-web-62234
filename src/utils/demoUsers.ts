@@ -6,6 +6,7 @@ export const getDemoUsers = (): User[] => [
     id: 'demo-user-1',
     name: 'Sarah Johnson',
     age: 25,
+    gender: 'Female',
     bio: 'Love hiking, photography, and trying new restaurants. Looking for someone to explore the city with!',
     city: 'New York',
     interests: ['Photography', 'Hiking', 'Food', 'Travel'],
@@ -21,12 +22,14 @@ export const getDemoUsers = (): User[] => [
     },
     likedUsers: [],
     passedUsers: [],
-    matches: []
+    matches: [],
+    role: 'regular'
   },
   {
     id: 'demo-user-2',
     name: 'Mike Chen',
     age: 28,
+    gender: 'Male',
     bio: 'Software engineer who loves gaming, cooking, and weekend adventures. Always up for trying something new!',
     city: 'San Francisco',
     interests: ['Gaming', 'Cooking', 'Technology', 'Adventure'],
@@ -42,12 +45,14 @@ export const getDemoUsers = (): User[] => [
     },
     likedUsers: [],
     passedUsers: [],
-    matches: []
+    matches: [],
+    role: 'regular'
   },
   {
     id: 'demo-user-3',
     name: 'Emma Davis',
     age: 26,
+    gender: 'Female',
     bio: 'Artist and yoga instructor. Passionate about wellness, creativity, and making the world a better place.',
     city: 'Los Angeles',
     interests: ['Art', 'Yoga', 'Nature', 'Fitness'],
@@ -63,12 +68,14 @@ export const getDemoUsers = (): User[] => [
     },
     likedUsers: [],
     passedUsers: [],
-    matches: []
+    matches: [],
+    role: 'regular'
   },
   {
     id: 'demo-user-4',
     name: 'Alex Rodriguez',
     age: 29,
+    gender: 'Male',
     bio: 'Musician and coffee enthusiast. Love live music, good books, and deep conversations over coffee.',
     city: 'Austin',
     interests: ['Music', 'Coffee', 'Books', 'Dancing'],
@@ -84,12 +91,14 @@ export const getDemoUsers = (): User[] => [
     },
     likedUsers: [],
     passedUsers: [],
-    matches: []
+    matches: [],
+    role: 'regular'
   },
   {
     id: 'demo-user-5',
     name: 'Jessica Kim',
     age: 27,
+    gender: 'Female',
     bio: 'Marketing professional who loves travel, wine tasting, and discovering hidden gems in the city.',
     city: 'Chicago',
     interests: ['Travel', 'Wine', 'Fashion', 'Adventure'],
@@ -105,6 +114,7 @@ export const getDemoUsers = (): User[] => [
     },
     likedUsers: [],
     passedUsers: [],
-    matches: []
+    matches: [],
+    role: 'regular'
   }
 ];

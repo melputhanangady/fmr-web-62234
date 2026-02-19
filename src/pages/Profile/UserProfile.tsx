@@ -13,6 +13,7 @@ import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { ArrowLeft, MapPin, Calendar, Heart, X } from 'lucide-react';
 import VerificationBadge from '../../components/VerificationBadge';
+import MarriageTimelineVisual from '../../components/MarriageTimelineVisual';
 import type { User } from '../../types';
 
 const UserProfile: React.FC = () => {
@@ -416,48 +417,148 @@ const UserProfile: React.FC = () => {
                 </Badge>
               </div>
 
-              <p className="text-foreground text-base leading-relaxed">
-                {user.bio}
-              </p>
+              {/* Faith / intention chips – above bio, same style as Interests; height with gender */}
+              {(user.gender || user.height || user.prayerFrequency || user.maritalStatus || user.sexWithinMarriageOnly != null || (user.preferences && user.preferences.marriageTimelineYears != null)) && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap gap-2">
+                    {user.gender && (
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                        {user.gender}
+                      </Badge>
+                    )}
+                    {user.height && (
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                        {user.height}
+                      </Badge>
+                    )}
+                    {user.prayerFrequency && (
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                        Prays · {user.prayerFrequency}
+                      </Badge>
+                    )}
+                    {user.maritalStatus && (
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                        {user.maritalStatus}
+                      </Badge>
+                    )}
+                    {user.sexWithinMarriageOnly === true && (
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                        Values Chastity
+                      </Badge>
+                    )}
+                  </div>
+                  {user.preferences?.marriageTimelineYears != null && (
+                    <MarriageTimelineVisual value={user.preferences.marriageTimelineYears} />
+                  )}
+                </div>
+              )}
             </div>
 
-            {/* Basic Details */}
-            {(user.education || user.occupation || user.height || user.relationshipStatus || user.lookingFor) && (
+            {/* Bio – separate card, italic for a conversational feel */}
+            {user.bio && (
               <div className="modern-card p-6 lg:p-8">
-                <h3 className="text-xl font-bold text-foreground mb-6 flex items-center">
+                <p className="text-foreground text-base leading-relaxed italic">
+                  {user.bio}
+                </p>
+              </div>
+            )}
+
+            {/* More about you – chips from optional profile fields (height is in first block) */}
+            {(user.spirituality || user.convertToFaith === true || user.openToLongDistance === true ||
+              (user.educationLevel && user.educationLevel.length > 0) || user.education || user.profession || user.occupation ||
+              (user.personalityTraits && user.personalityTraits.length > 0) || user.politicalViews ||
+              user.relationshipStatus || user.lookingFor ||
+              user.drinksAlcohol != null || user.smokes != null || user.hasChildren != null) && (
+              <div className="modern-card p-6 lg:p-8">
+                <h3 className="text-xl font-bold text-foreground mb-4 flex items-center">
                   <div className="w-1 h-6 bg-gradient-to-b from-primary to-secondary rounded-full mr-3"></div>
-                  Basic Details
+                  More about you
                 </h3>
-                <div className="space-y-4">
-                  {user.education && (
-                    <div className="flex justify-between items-center py-3 border-b border-border/50">
-                      <span className="font-semibold text-muted-foreground">Education:</span>
-                      <span className="text-foreground font-medium">{user.education}</span>
-                    </div>
+                <div className="flex flex-wrap gap-2">
+                  {user.spirituality && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.spirituality}
+                    </Badge>
                   )}
-                  {user.occupation && (
-                    <div className="flex justify-between items-center py-3 border-b border-border/50">
-                      <span className="font-semibold text-muted-foreground">Occupation:</span>
-                      <span className="text-foreground font-medium">{user.occupation}</span>
-                    </div>
+                  {user.convertToFaith === true && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Convert to the faith
+                    </Badge>
                   )}
-                  {user.height && (
-                    <div className="flex justify-between items-center py-3 border-b border-border/50">
-                      <span className="font-semibold text-muted-foreground">Height:</span>
-                      <span className="text-foreground font-medium">{user.height}</span>
-                    </div>
+                  {user.openToLongDistance === true && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Open to long-distance
+                    </Badge>
+                  )}
+                  {user.educationLevel?.map((level, i) => (
+                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {level}
+                    </Badge>
+                  ))}
+                  {!user.educationLevel?.length && user.education && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.education}
+                    </Badge>
+                  )}
+                  {user.profession && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.profession}
+                    </Badge>
+                  )}
+                  {!user.profession && user.occupation && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.occupation}
+                    </Badge>
                   )}
                   {user.relationshipStatus && (
-                    <div className="flex justify-between items-center py-3 border-b border-border/50">
-                      <span className="font-semibold text-muted-foreground">Status:</span>
-                      <span className="text-foreground font-medium">{user.relationshipStatus}</span>
-                    </div>
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.relationshipStatus}
+                    </Badge>
                   )}
                   {user.lookingFor && (
-                    <div className="flex justify-between items-center py-3">
-                      <span className="font-semibold text-muted-foreground">Looking for:</span>
-                      <span className="text-foreground font-medium">{user.lookingFor}</span>
-                    </div>
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {user.lookingFor}
+                    </Badge>
+                  )}
+                  {user.personalityTraits?.map((trait, i) => (
+                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      {trait}
+                    </Badge>
+                  ))}
+                  {user.politicalViews && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Political views · {user.politicalViews}
+                    </Badge>
+                  )}
+                  {user.drinksAlcohol === true && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Drinks alcohol
+                    </Badge>
+                  )}
+                  {user.drinksAlcohol === false && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
+                      Doesn&apos;t drink
+                    </Badge>
+                  )}
+                  {user.smokes === true && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Smokes
+                    </Badge>
+                  )}
+                  {user.smokes === false && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
+                      Non-smoker
+                    </Badge>
+                  )}
+                  {user.hasChildren === true && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      Has children
+                    </Badge>
+                  )}
+                  {user.hasChildren === false && (
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
+                      No children
+                    </Badge>
                   )}
                 </div>
               </div>

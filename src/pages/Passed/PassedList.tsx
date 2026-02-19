@@ -7,7 +7,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Heart, X, MapPin, ArrowLeft, Eye } from 'lucide-react';
+import { Heart, MapPin, Eye } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { likeUser } from '../../services/matchService';
 import { removeLike } from '../../services/notificationService';
@@ -133,10 +133,6 @@ const PassedList: React.FC = () => {
     }
   };
 
-  const handleBack = () => {
-    navigate(-1);
-  };
-
   if (loading) {
     return (
       <div className="min-h-screen p-4 lg:p-6 gradient-subtle">
@@ -170,30 +166,17 @@ const PassedList: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen gradient-subtle">
-      {/* Modern Header */}
-      <div className="bg-background/95 backdrop-blur-md border-b border-border shadow-modern sticky top-0 z-40 animate-fade-in-down">
-        <div className="max-w-6xl mx-auto px-4 py-4">
-          <div className="flex items-center space-x-4">
-            <Button
-              onClick={handleBack}
-              variant="ghost"
-              size="sm"
-              className="p-2 rounded-xl hover-lift focus-visible-modern transition-smooth"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <div>
-              <h1 className="text-2xl lg:text-3xl font-bold text-foreground">Passed Profiles</h1>
-              <p className="text-muted-foreground">
-                {passedUsers.length} profile{passedUsers.length !== 1 ? 's' : ''} you passed on
-              </p>
-            </div>
-          </div>
+    <div className="min-h-screen gradient-subtle p-4 lg:p-6">
+      <div className="max-w-6xl mx-auto animate-fade-in-up">
+        {/* Header – simple layout like Matches */}
+        <div className="mb-6 animate-fade-in-down">
+          <h1 className="text-3xl lg:text-4xl font-bold text-foreground mb-2">
+            Passed Profiles
+          </h1>
+          <p className="text-muted-foreground text-lg">
+            {passedUsers.length} {passedUsers.length === 1 ? 'profile' : 'profiles'}
+          </p>
         </div>
-      </div>
-
-      <div className="max-w-6xl mx-auto p-4 lg:p-6 animate-fade-in-up">
         {passedUsers.length === 0 ? (
           <div className="empty-state max-w-md mx-auto animate-fade-in-up">
             <div className="empty-state-icon animate-scale-in">😔</div>

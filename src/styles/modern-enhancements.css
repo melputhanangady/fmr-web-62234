@@ -369,8 +369,12 @@
    ============================================ */
 /* No overflow:hidden so image placeholder right border is not cropped by card */
 .profile-card-modern {
-  @apply modern-card p-6;
+  @apply modern-card;
   position: relative;
+  padding-top: 4px; /* align content flush with the themed gradient bar */
+  padding-right: 1.5rem;
+  padding-bottom: 1.5rem;
+  padding-left: 1.5rem;
 }
 
 .profile-card-modern::before {
@@ -384,6 +388,7 @@
     hsl(var(--primary)), 
     hsl(var(--secondary))
   );
+  border-radius: 1rem 1rem 0 0; /* match card top corners (rounded-2xl) */
 }
 
 .profile-image-wrapper {

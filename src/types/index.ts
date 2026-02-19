@@ -11,6 +11,7 @@ export interface User {
   city: string;
   interests: string[];
   photos: string[];
+  gender?: 'Male' | 'Female' | string;
   // Additional profile fields
   hobbies?: string[];
   education?: string;
@@ -27,7 +28,22 @@ export interface User {
     maxAge: number;
     interestedIn: 'men' | 'women' | 'both';
     cities: string[];
+    marriageTimelineYears?: number;
   };
+  prayerFrequency?: string;
+  maritalStatus?: string;
+  sexWithinMarriageOnly?: boolean | null;
+  birthDate?: string;
+  spirituality?: string;
+  convertToFaith?: boolean | null;
+  openToLongDistance?: boolean | null;
+  educationLevel?: string[];
+  profession?: string;
+  personalityTraits?: string[];
+  politicalViews?: string;
+  drinksAlcohol?: boolean | null;
+  smokes?: boolean | null;
+  hasChildren?: boolean | null;
   likedUsers: string[];
   passedUsers: string[];
   matches: string[];

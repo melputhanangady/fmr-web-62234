@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from '@/components/ui/toaster';
 import { Toaster as Sonner } from '@/components/ui/sonner';
@@ -12,11 +12,16 @@ import AppLayout from './components/Layout/AppLayout';
 // Pages
 import Login from './pages/Auth/Login';
 import SignupOrRedirect from './pages/Auth/SignupOrRedirect';
+import VerifyEmail from './pages/Auth/VerifyEmail';
+import VerifyEmailHandler from './pages/Auth/VerifyEmailHandler';
 import About from './pages/About';
 import Contact from './pages/Contact';
 import Waitlist from './pages/Waitlist';
 import PalettePreview from './pages/Design/PalettePreview';
+import ThemePreview from './pages/Design/ThemePreview';
+import ProfileSettingsLayoutPreview from './pages/Design/ProfileSettingsLayoutPreview';
 import ProfileSetupRevamp from './pages/Onboarding/ProfileSetupRevamp';
+import OnboardingCatholic from './pages/Onboarding/OnboardingCatholic';
 import PreferencesRevamp from './pages/Preferences/PreferencesRevamp';
 import DiscoverQueue from './pages/Discover/DiscoverQueue';
 import MatchesList from './pages/Matches/MatchesList';
@@ -37,8 +42,19 @@ import AdminRoute from './components/AdminRoute';
 import MatchMakerRoute from './components/MatchMakerRoute';
 
 const queryClient = new QueryClient();
+const APP_THEME_KEY = 'app-theme';
+const VALID_THEMES = ['hyperpop-dark', 'neo-brutalist-pop', 'cozy-bento'] as const;
 
 function App() {
+  useEffect(() => {
+    const saved = localStorage.getItem(APP_THEME_KEY);
+    if (saved && VALID_THEMES.includes(saved as (typeof VALID_THEMES)[number])) {
+      document.documentElement.setAttribute('data-theme', saved);
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
@@ -50,17 +66,36 @@ function App() {
             {/* Public routes */}
             <Route path="/login" element={<Login />} />
             <Route path="/signup" element={<SignupOrRedirect />} />
+            <Route path="/verify-email-handler" element={<VerifyEmailHandler />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/waitlist" element={<Waitlist />} />
             <Route path="/palette-preview" element={<PalettePreview />} />
+            <Route path="/theme-preview" element={<ThemePreview />} />
+            <Route path="/profile-settings-preview" element={<ProfileSettingsLayoutPreview />} />
             
             {/* Protected routes */}
+            <Route 
+              path="/verify-email" 
+              element={
+                <ProtectedRoute requireProfile={false} allowUnverified>
+                  <VerifyEmail />
+                </ProtectedRoute>
+              } 
+            />
             <Route 
               path="/onboarding" 
               element={
                 <ProtectedRoute requireProfile={false}>
                   <ProfileSetupRevamp />
+                </ProtectedRoute>
+              } 
+            />
+            <Route 
+              path="/onboarding-catholic" 
+              element={
+                <ProtectedRoute requireProfile={false}>
+                  <OnboardingCatholic />
                 </ProtectedRoute>
               } 
             />

@@ -107,28 +107,25 @@ const DiscoverQueue: React.FC = () => {
       const demoMode = isDemoMode();
       
       if (demoMode) {
-        // In demo mode, use demo users
-        const demoUsers = getDemoUsers();
-        
-        // Add current user's profile as the first profile to see their own photos
+        // In demo mode, use demo users – only show opposite gender of current user
+        const allDemoUsers = getDemoUsers();
         const currentUserProfile = localStorage.getItem('demo-user-profile');
+        let targetGenders: ('Male' | 'Female')[] = ['Male', 'Female'];
+
         if (currentUserProfile) {
           const userData = JSON.parse(currentUserProfile);
-          
-          const currentUserProfileData = {
-            ...userData,
-            id: currentUser.uid,
-            photos: userData.photos || [] // Use photos directly from profile data
-          };
-          
-          // Load current user's passed users from localStorage
+          const currentGender = userData.gender;
+          targetGenders =
+            currentGender === 'Female' ? ['Male'] : currentGender === 'Male' ? ['Female'] : ['Male', 'Female'];
+
           const demoPassedUsers = JSON.parse(localStorage.getItem(`demo-passed-${currentUser.uid}`) || '[]');
           setPassedUsers(demoPassedUsers);
-          
-          setUsers([currentUserProfileData, ...demoUsers]);
-        } else {
-          setUsers(demoUsers);
         }
+
+        const oppositeGenderUsers = allDemoUsers.filter(
+          (u) => u.gender && targetGenders.includes(u.gender as 'Male' | 'Female')
+        );
+        setUsers(oppositeGenderUsers);
         setCurrentUserIndex(0);
       } else {
         // In production mode, use Firebase

@@ -94,8 +94,8 @@ service cloud.firestore {
       // Users can read other users' profiles for matching
       allow read: if isAuthenticated();
       
-      // Users can create their own profile
-      allow create: if isOwner(userId);
+      // Users can create their own profile only after email is verified
+      allow create: if isOwner(userId) && request.auth.token.email_verified == true;
       
       // Users can update their own profile
       // Allow all updates for debugging purposes

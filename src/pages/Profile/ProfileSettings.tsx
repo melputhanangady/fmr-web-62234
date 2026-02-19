@@ -1,12 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { User, Settings } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../config/firebase';
 import PhotoUpload from '../../components/PhotoUpload/PhotoUpload';
+import MarriageTimelineVisual from '../../components/MarriageTimelineVisual';
 import { isDemoMode } from '../../utils/demoMode';
 import { savePhotosToLocal, getUserPhotos } from '../../utils/photoStorage';
 import { useToast } from '@/hooks/use-toast';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+
+const APP_THEME_KEY = 'app-theme';
+const THEMES = [
+  { id: 'default', label: 'Default (current UI)' },
+  { id: 'hyperpop-dark', label: 'Hyperpop Dark' },
+  { id: 'neo-brutalist-pop', label: 'Neo-Brutalist Pop' },
+  { id: 'cozy-bento', label: 'Cozy Bento' },
+] as const;
+type ThemeId = (typeof THEMES)[number]['id'];
+type SettingsTab = 'edit' | 'settings';
 
 const INTERESTS = [
   'Travel', 'Music', 'Sports', 'Art', 'Food', 'Movies', 'Books', 'Fitness',
@@ -23,6 +36,81 @@ const CITIES = [
   'Miami'
 ];
 
+const SPIRITUALITY_OPTIONS = [
+  'Benedictine (prayer/work)',
+  'Franciscan (simplicity/poverty)',
+  'Dominican (study/preaching)',
+  'Ignatian (discernment)',
+  'Carmelite (contemplative)',
+  'Lay Movements/Other Traditions',
+];
+
+const EDUCATION_LEVELS = [
+  'High School',
+  'Some College',
+  "Associate's",
+  "Bachelor's",
+  "Master's",
+  'Doctorate',
+  'Other',
+];
+
+const PROFESSIONS = [
+  'Healthcare',
+  'Education',
+  'Technology',
+  'Business / Finance',
+  'Legal',
+  'Creative / Arts',
+  'Engineering',
+  'Science / Research',
+  'Government / Public Service',
+  'Trades / Skilled Labor',
+  'Retail / Hospitality',
+  'Student',
+  'Homemaker',
+  'Retired',
+  'Other',
+];
+
+const PERSONALITY_OPTIONS = [
+  'Active listener',
+  'Book worm',
+  'Outdoorsy',
+  'Homebody',
+  'Social butterfly',
+  'Thoughtful / Reflective',
+  'Adventurous',
+  'Calm / Easygoing',
+  'Driven / Ambitious',
+  'Creative',
+  'Analytical',
+  'Other',
+];
+
+const POLITICAL_VIEWS_OPTIONS = [
+  'Conservative',
+  'Moderate',
+  'Liberal',
+  'Progressive',
+  'Libertarian',
+  'Prefer not to say',
+  'Other',
+];
+
+const HEIGHT_OPTIONS = [
+  "4'10\"", "4'11\"", "5'0\"", "5'1\"", "5'2\"", "5'3\"", "5'4\"", "5'5\"", "5'6\"", "5'7\"", "5'8\"", "5'9\"", "5'10\"", "5'11\"",
+  "6'0\"", "6'1\"", "6'2\"", "6'3\"", "6'4\"", "6'5\"", "6'6\"", "6'7\"", "6'8\"",
+];
+
+/** Human-readable label for marriage timeline (from preferences.marriageTimelineYears). */
+function marriageTimelineLabel(years: number | undefined): string {
+  if (years === undefined || years === null) return '—';
+  if (years === 6) return '5 years or more';
+  if (years === 0) return 'Within a year';
+  return `${years} years`;
+}
+
 interface UserProfile {
   name: string;
   firstName?: string;
@@ -38,16 +126,45 @@ interface UserProfile {
     maxAge: number;
     interestedIn: 'men' | 'women' | 'both';
     cities: string[];
+    marriageTimelineYears?: number;
   };
+  prayerFrequency?: string;
+  maritalStatus?: string;
+  sexWithinMarriageOnly?: boolean | null;
+  gender?: string;
+  birthDate?: string;
+  spirituality?: string;
+  convertToFaith?: boolean | null;
+  openToLongDistance?: boolean | null;
+  educationLevel?: string[];
+  profession?: string;
+  personalityTraits?: string[];
+  politicalViews?: string;
+  height?: string;
+  drinksAlcohol?: boolean | null;
+  smokes?: boolean | null;
+  hasChildren?: boolean | null;
 }
 
 const ProfileSettings: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [userRole, setUserRole] = useState<'regular' | 'matchmaker' | 'admin'>('regular');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('edit');
+  const [appTheme, setAppTheme] = useState<ThemeId>(() => {
+    if (typeof window === 'undefined') return 'default';
+    const s = localStorage.getItem(APP_THEME_KEY);
+    return (THEMES.some(t => t.id === s) ? s : 'default') as ThemeId;
+  });
   const { currentUser, logout } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+
+  useEffect(() => {
+    const s = localStorage.getItem(APP_THEME_KEY);
+    if (THEMES.some(t => t.id === s)) setAppTheme(s as ThemeId);
+    else setAppTheme('default');
+  }, []);
 
   const [profile, setProfile] = useState<UserProfile>({
     name: '',
@@ -63,8 +180,25 @@ const ProfileSettings: React.FC = () => {
       minAge: 18,
       maxAge: 35,
       interestedIn: 'both',
-      cities: []
-    }
+      cities: [],
+      marriageTimelineYears: undefined
+    },
+    prayerFrequency: '',
+    maritalStatus: '',
+    sexWithinMarriageOnly: null,
+    gender: '',
+    birthDate: '',
+    spirituality: '',
+    convertToFaith: null,
+    openToLongDistance: null,
+    educationLevel: [],
+    profession: '',
+    personalityTraits: [],
+    politicalViews: '',
+    height: '',
+    drinksAlcohol: null,
+    smokes: null,
+    hasChildren: null
   });
 
   useEffect(() => {
@@ -81,6 +215,7 @@ const ProfileSettings: React.FC = () => {
           const demoProfile = localStorage.getItem('demo-user-profile');
           if (demoProfile) {
             const userData = JSON.parse(demoProfile);
+            const prefs = userData.preferences || { minAge: 18, maxAge: 35, interestedIn: 'both', cities: [] };
             setProfile({
               name: userData.name || '',
               firstName: userData.firstName || '',
@@ -91,12 +226,23 @@ const ProfileSettings: React.FC = () => {
               city: userData.city || '',
               interests: userData.interests || [],
               photos: userData.photos || [],
-              preferences: userData.preferences || {
-                minAge: 18,
-                maxAge: 35,
-                interestedIn: 'both',
-                cities: []
-              }
+              preferences: { ...prefs, marriageTimelineYears: prefs.marriageTimelineYears },
+              prayerFrequency: userData.prayerFrequency || '',
+              maritalStatus: userData.maritalStatus || '',
+              sexWithinMarriageOnly: userData.sexWithinMarriageOnly ?? null,
+              gender: userData.gender || '',
+              birthDate: userData.birthDate || '',
+              spirituality: userData.spirituality || '',
+              convertToFaith: userData.convertToFaith ?? null,
+              openToLongDistance: userData.openToLongDistance ?? null,
+              educationLevel: userData.educationLevel || [],
+              profession: userData.profession || '',
+              personalityTraits: userData.personalityTraits || [],
+              politicalViews: userData.politicalViews || '',
+              height: userData.height || '',
+              drinksAlcohol: userData.drinksAlcohol ?? null,
+              smokes: userData.smokes ?? null,
+              hasChildren: userData.hasChildren ?? null
             });
           } else {
             // Keep default profile values
@@ -118,7 +264,8 @@ const ProfileSettings: React.FC = () => {
             
             // Get photos from Firebase Storage URLs (stored in Firestore)
             const photos = getUserPhotos(currentUser.uid, userData.photos || []);
-            
+            const prefs = userData.preferences || { minAge: 18, maxAge: 35, interestedIn: 'both', cities: [] };
+
             setProfile({
               name: userData.name || '',
               firstName: userData.firstName || '',
@@ -128,13 +275,24 @@ const ProfileSettings: React.FC = () => {
               bio: userData.bio || '',
               city: userData.city || '',
               interests: userData.interests || [],
-              photos: photos,
-              preferences: userData.preferences || {
-                minAge: 18,
-                maxAge: 35,
-                interestedIn: 'both',
-                cities: []
-              }
+              photos,
+              preferences: { ...prefs, marriageTimelineYears: prefs.marriageTimelineYears },
+              prayerFrequency: userData.prayerFrequency || '',
+              maritalStatus: userData.maritalStatus || '',
+              sexWithinMarriageOnly: userData.sexWithinMarriageOnly ?? null,
+              gender: userData.gender || '',
+              birthDate: userData.birthDate || '',
+              spirituality: userData.spirituality || '',
+              convertToFaith: userData.convertToFaith ?? null,
+              openToLongDistance: userData.openToLongDistance ?? null,
+              educationLevel: userData.educationLevel || [],
+              profession: userData.profession || '',
+              personalityTraits: userData.personalityTraits || [],
+              politicalViews: userData.politicalViews || '',
+              height: userData.height || '',
+              drinksAlcohol: userData.drinksAlcohol ?? null,
+              smokes: userData.smokes ?? null,
+              hasChildren: userData.hasChildren ?? null
             });
           } else {
             toast({
@@ -176,6 +334,24 @@ const ProfileSettings: React.FC = () => {
     }));
   };
 
+  const handleEducationToggle = (level: string) => {
+    setProfile(prev => ({
+      ...prev,
+      educationLevel: prev.educationLevel?.includes(level)
+        ? (prev.educationLevel || []).filter(l => l !== level)
+        : [...(prev.educationLevel || []), level]
+    }));
+  };
+
+  const handlePersonalityToggle = (trait: string) => {
+    setProfile(prev => ({
+      ...prev,
+      personalityTraits: prev.personalityTraits?.includes(trait)
+        ? (prev.personalityTraits || []).filter(t => t !== trait)
+        : [...(prev.personalityTraits || []), trait]
+    }));
+  };
+
   const handleSave = async () => {
     if (!currentUser) return;
 
@@ -212,9 +388,13 @@ const ProfileSettings: React.FC = () => {
       setSaving(true);
       
       if (isDemoMode()) {
-        // In demo mode, store in localStorage
+        // In demo mode, store in localStorage (include faith fields)
         const profileData = {
           ...profile,
+          preferences: {
+            ...profile.preferences,
+            marriageTimelineYears: profile.preferences.marriageTimelineYears
+          },
           updatedAt: new Date()
         };
         localStorage.setItem('demo-user-profile', JSON.stringify(profileData));
@@ -227,7 +407,7 @@ const ProfileSettings: React.FC = () => {
         // Note: savePhotosToLocal does nothing in production mode (photos are in Firebase Storage)
         savePhotosToLocal(currentUser.uid, profile.photos);
         
-        // Store profile data with photo URLs
+        // Store profile data with photo URLs and faith/intention fields
         const profileData = {
           name: profile.name || `${profile.firstName} ${profile.middleName} ${profile.lastName}`.trim(),
           firstName: profile.firstName,
@@ -237,11 +417,27 @@ const ProfileSettings: React.FC = () => {
           bio: profile.bio,
           city: profile.city,
           interests: profile.interests,
-          photos: profile.photos, // Save photo URLs to Firestore
+          photos: profile.photos,
           preferences: profile.preferences,
+          prayerFrequency: profile.prayerFrequency,
+          maritalStatus: profile.maritalStatus,
+          sexWithinMarriageOnly: profile.sexWithinMarriageOnly,
+          gender: profile.gender,
+          birthDate: profile.birthDate,
+          spirituality: profile.spirituality,
+          convertToFaith: profile.convertToFaith,
+          openToLongDistance: profile.openToLongDistance,
+          educationLevel: profile.educationLevel,
+          profession: profile.profession,
+          personalityTraits: profile.personalityTraits,
+          politicalViews: profile.politicalViews,
+          height: profile.height,
+          drinksAlcohol: profile.drinksAlcohol,
+          smokes: profile.smokes,
+          hasChildren: profile.hasChildren,
           updatedAt: new Date()
         };
-        
+
         await updateDoc(doc(db, 'users', currentUser.uid), profileData);
         toast({
           title: "Success",
@@ -306,31 +502,122 @@ const ProfileSettings: React.FC = () => {
     );
   }
 
+  const handleThemeChange = (themeId: ThemeId) => {
+    setAppTheme(themeId);
+    if (themeId === 'default') {
+      localStorage.removeItem(APP_THEME_KEY);
+      document.documentElement.removeAttribute('data-theme');
+    } else {
+      localStorage.setItem(APP_THEME_KEY, themeId);
+      document.documentElement.setAttribute('data-theme', themeId);
+    }
+    toast({
+      title: 'Theme updated',
+      description: 'Your preference has been saved.',
+    });
+  };
+
   return (
     <div className="min-h-screen gradient-subtle p-4 lg:p-6">
-      <div className="max-w-4xl mx-auto animate-fade-in-up">
-        {/* Modern Header */}
-        <div className="modern-card overflow-hidden mb-6 animate-fade-in-down">
-          <div className="gradient-primary p-6 lg:p-8 text-white relative overflow-hidden">
-            <div className="absolute inset-0 opacity-20" style={{
-              backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.3) 0%, transparent 50%)'
-            }}></div>
-            <div className="relative z-10">
-              <h1 className="text-3xl lg:text-4xl font-bold mb-2 animate-fade-in-up">Profile Settings</h1>
-              <p className="text-white/90 text-base lg:text-lg animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-                Manage your profile
-              </p>
-            </div>
+      <div className="max-w-5xl mx-auto animate-fade-in-up flex flex-col md:flex-row gap-6 lg:gap-8">
+        {/* Vertical column: profile pic + name, then Edit Profile / Settings */}
+        <nav className="md:w-48 shrink-0 flex flex-col gap-4">
+          <div className="flex flex-col items-center md:items-start gap-3 pb-4 md:pb-0 md:border-b md:border-border md:mb-2">
+            {profile.photos && profile.photos.length > 0 ? (
+              <img
+                src={profile.photos[0]}
+                alt={profile.name || 'Profile'}
+                className="w-20 h-20 lg:w-24 lg:h-24 rounded-full object-cover ring-2 ring-primary/20 shrink-0"
+              />
+            ) : (
+              <Avatar className="h-20 w-20 lg:h-24 lg:w-24 rounded-full ring-2 ring-primary/20 shrink-0">
+                <AvatarFallback className="rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground text-2xl lg:text-3xl font-bold">
+                  {(profile.name || profile.firstName || '?').charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
+            )}
+            <h1 className="text-xl lg:text-2xl font-bold text-foreground truncate w-full text-center md:text-left">
+              {profile.name || [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ') || 'Your profile'}
+            </h1>
           </div>
+          <ul className="flex flex-row md:flex-col gap-1 p-1 rounded-xl bg-muted/50 md:bg-muted/30 border border-border md:border-0">
+            <li>
+              <button
+                type="button"
+                onClick={() => setSettingsTab('edit')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-colors ${
+                  settingsTab === 'edit'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                <User className="h-5 w-5 shrink-0" />
+                Edit Profile
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => setSettingsTab('settings')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-colors ${
+                  settingsTab === 'settings'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                <Settings className="h-5 w-5 shrink-0" />
+                Settings
+              </button>
+            </li>
+          </ul>
+        </nav>
 
-          {/* Content */}
+        {/* Main content */}
+        <main className="flex-1 min-w-0">
+          {settingsTab === 'settings' && (
+            <div className="modern-card overflow-hidden mb-6 animate-fade-in-down">
+              <div className="gradient-primary p-6 lg:p-8 text-white relative overflow-hidden">
+                <div className="absolute inset-0 opacity-20" style={{
+                  backgroundImage: 'radial-gradient(circle at 20% 50%, rgba(255,255,255,0.3) 0%, transparent 50%)'
+                }}></div>
+                <div className="relative z-10">
+                  <h1 className="text-2xl lg:text-3xl font-bold mb-2">Settings</h1>
+                  <p className="text-white/90 text-base">Appearance and preferences</p>
+                </div>
+              </div>
+              <div className="p-6 lg:p-8 bg-background">
+                <div className="space-y-4">
+                  <div>
+                    <h2 className="text-lg font-bold text-foreground mb-2">Theme</h2>
+                    <p className="text-muted-foreground text-sm mb-3">Choose a theme for the app. Your choice is saved and applied across the app.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {THEMES.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => handleThemeChange(t.id)}
+                          className={`px-4 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                            appTheme === t.id
+                              ? 'bg-primary text-primary-foreground shadow-sm'
+                              : 'border border-border bg-muted/50 text-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {settingsTab === 'edit' && (
+            <>
+        {/* Content */}
+        <div className="modern-card overflow-hidden">
           <div className="p-6 lg:p-8 bg-background">
             <div className="space-y-8 animate-fade-in-up">
-                <div>
-                  <h2 className="text-2xl lg:text-3xl font-bold text-foreground mb-2">Edit Profile</h2>
-                  <p className="text-muted-foreground">Update your personal information</p>
-                </div>
-                
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                   <div className="md:col-span-3">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -392,6 +679,37 @@ const ProfileSettings: React.FC = () => {
                     />
                   </div>
                 </div>
+
+                {/* Faith / intention chips (from onboarding) – above bio, same style as Interests */}
+                {(profile.gender || profile.prayerFrequency || profile.maritalStatus || profile.sexWithinMarriageOnly != null || profile.preferences.marriageTimelineYears != null) && (
+                  <div className="animate-fade-in-up space-y-4" style={{ animationDelay: '0.28s' }}>
+                    <div className="flex flex-wrap gap-2">
+                      {profile.gender && (
+                        <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-sm font-medium border border-primary/30 text-foreground bg-primary/5">
+                          {profile.gender}
+                        </span>
+                      )}
+                      {profile.prayerFrequency && (
+                        <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-sm font-medium border border-primary/30 text-foreground bg-primary/5">
+                          Prays · {profile.prayerFrequency}
+                        </span>
+                      )}
+                      {profile.maritalStatus && (
+                        <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-sm font-medium border border-primary/30 text-foreground bg-primary/5">
+                          {profile.maritalStatus}
+                        </span>
+                      )}
+                      {profile.sexWithinMarriageOnly === true && (
+                        <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-sm font-medium border border-primary/30 text-foreground bg-primary/5">
+                          Values Chastity
+                        </span>
+                      )}
+                    </div>
+                    {profile.preferences.marriageTimelineYears != null && (
+                      <MarriageTimelineVisual value={profile.preferences.marriageTimelineYears} />
+                    )}
+                  </div>
+                )}
 
                 <div className="animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
                   <label className="block text-sm font-semibold text-foreground mb-2">
@@ -466,6 +784,196 @@ const ProfileSettings: React.FC = () => {
                     </p>
                   )}
                 </div>
+
+                {/* More about you – optional, complete later */}
+                <div className="animate-fade-in-up pt-6 border-t border-border space-y-6" style={{ animationDelay: '0.5s' }}>
+                  <div>
+                    <h3 className="text-lg font-semibold text-foreground mb-1">More about you</h3>
+                    <p className="text-sm text-muted-foreground">Optional. You can complete these later.</p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Spirituality</label>
+                    <select
+                      value={profile.spirituality || ''}
+                      onChange={(e) => handleInputChange('spirituality', e.target.value)}
+                      className="input-modern"
+                    >
+                      <option value="">Select (optional)</option>
+                      {SPIRITUALITY_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Are you a convert to the faith?</label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('convertToFaith', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.convertToFaith === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Open to dating long-distance (3+ hours away)?</label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('openToLongDistance', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.openToLongDistance === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Educational level (select all that apply)</label>
+                    <div className="flex flex-wrap gap-2">
+                      {EDUCATION_LEVELS.map((level) => (
+                        <button
+                          key={level}
+                          type="button"
+                          onClick={() => handleEducationToggle(level)}
+                          className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                            profile.educationLevel?.includes(level) ? 'bg-primary/10 border border-primary text-foreground' : 'border border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {level}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Profession</label>
+                    <select
+                      value={profile.profession || ''}
+                      onChange={(e) => handleInputChange('profession', e.target.value)}
+                      className="input-modern"
+                    >
+                      <option value="">Select (optional)</option>
+                      {PROFESSIONS.map((p) => (
+                        <option key={p} value={p}>{p}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Personality (select all that apply)</label>
+                    <div className="flex flex-wrap gap-2">
+                      {PERSONALITY_OPTIONS.map((trait) => (
+                        <button
+                          key={trait}
+                          type="button"
+                          onClick={() => handlePersonalityToggle(trait)}
+                          className={`px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+                            profile.personalityTraits?.includes(trait) ? 'bg-primary/10 border border-primary text-foreground' : 'border border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {trait}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Political views</label>
+                    <select
+                      value={profile.politicalViews || ''}
+                      onChange={(e) => handleInputChange('politicalViews', e.target.value)}
+                      className="input-modern"
+                    >
+                      <option value="">Select (optional)</option>
+                      {POLITICAL_VIEWS_OPTIONS.map((opt) => (
+                        <option key={opt} value={opt}>{opt}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Height</label>
+                    <select
+                      value={profile.height || ''}
+                      onChange={(e) => handleInputChange('height', e.target.value)}
+                      className="input-modern"
+                    >
+                      <option value="">Select (optional)</option>
+                      {HEIGHT_OPTIONS.map((h) => (
+                        <option key={h} value={h}>{h}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Do you drink alcohol?</label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('drinksAlcohol', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.drinksAlcohol === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Do you smoke?</label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('smokes', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.smokes === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">Do you have children?</label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('hasChildren', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.hasChildren === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
 
             {/* Enhanced Action Buttons */}
@@ -497,7 +1005,9 @@ const ProfileSettings: React.FC = () => {
             </div>
           </div>
         </div>
-        
+            </>
+          )}
+        </main>
       </div>
     </div>
   );
