@@ -1,15 +1,37 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
-import { User, Settings } from 'lucide-react';
+import { User, Settings, Eye, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../config/firebase';
 import PhotoUpload from '../../components/PhotoUpload/PhotoUpload';
 import MarriageTimelineVisual from '../../components/MarriageTimelineVisual';
+import ProfileCard from '../../components/ProfileCard/ProfileCard';
 import { isDemoMode } from '../../utils/demoMode';
 import { savePhotosToLocal, getUserPhotos } from '../../utils/photoStorage';
 import { useToast } from '@/hooks/use-toast';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { setAppTourCompleted } from '@/constants/appTour';
+import { PROMPT_SUGGESTIONS } from '../../constants/promptSuggestions';
+import type { User as AppUser, ProfilePrompt } from '../../types';
+import { nanoid } from 'nanoid';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 
 const APP_THEME_KEY = 'app-theme';
 const THEMES = [
@@ -19,7 +41,7 @@ const THEMES = [
   { id: 'cozy-bento', label: 'Cozy Bento' },
 ] as const;
 type ThemeId = (typeof THEMES)[number]['id'];
-type SettingsTab = 'edit' | 'settings';
+type SettingsTab = 'edit' | 'settings' | 'preview';
 
 const INTERESTS = [
   'Travel', 'Music', 'Sports', 'Art', 'Food', 'Movies', 'Books', 'Fitness',
@@ -144,6 +166,58 @@ interface UserProfile {
   drinksAlcohol?: boolean | null;
   smokes?: boolean | null;
   hasChildren?: boolean | null;
+  prompts?: ProfilePrompt[];
+}
+
+function SortablePromptRow({
+  prompt,
+  onRemove,
+}: {
+  prompt: ProfilePrompt;
+  onRemove: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: prompt.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-2 p-3 rounded-xl border border-border bg-card ${
+        isDragging ? 'opacity-50 shadow-lg' : ''
+      }`}
+    >
+      <button
+        type="button"
+        className="p-1.5 rounded-lg text-muted-foreground hover:bg-muted touch-none cursor-grab active:cursor-grabbing"
+        aria-label="Drag to reorder"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical className="h-4 w-4" />
+      </button>
+      <span className="flex-1 text-sm font-medium text-foreground line-clamp-2">{prompt.question}</span>
+      <button
+        type="button"
+        onClick={onRemove}
+        className="p-1.5 rounded-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+        aria-label="Remove prompt"
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    </div>
+  );
 }
 
 const ProfileSettings: React.FC = () => {
@@ -166,6 +240,8 @@ const ProfileSettings: React.FC = () => {
     else setAppTheme('default');
   }, []);
 
+  const [customPromptInput, setCustomPromptInput] = useState('');
+  const [showCustomPromptInput, setShowCustomPromptInput] = useState(false);
   const [profile, setProfile] = useState<UserProfile>({
     name: '',
     firstName: '',
@@ -198,8 +274,77 @@ const ProfileSettings: React.FC = () => {
     height: '',
     drinksAlcohol: null,
     smokes: null,
-    hasChildren: null
+    hasChildren: null,
+    prompts: []
   });
+
+  const previewUser = useMemo<AppUser | null>(() => {
+    const composedName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ');
+    const fullName = composedName || profile.name || '';
+
+    const hasBasicContent =
+      fullName ||
+      profile.bio ||
+      profile.city ||
+      (profile.photos && profile.photos.length > 0) ||
+      (profile.interests && profile.interests.length > 0);
+
+    if (!hasBasicContent) {
+      return null;
+    }
+
+    return {
+      id: 'preview',
+      name: fullName || 'Your profile',
+      firstName: profile.firstName,
+      middleName: profile.middleName,
+      lastName: profile.lastName,
+      age: profile.age,
+      bio: profile.bio,
+      city: profile.city || 'Your city',
+      interests: profile.interests,
+      photos: profile.photos,
+      preferences: {
+        minAge: profile.preferences.minAge ?? 18,
+        maxAge: profile.preferences.maxAge ?? 35,
+        interestedIn: profile.preferences.interestedIn ?? 'both',
+        cities: profile.preferences.cities ?? [],
+        marriageTimelineYears: profile.preferences.marriageTimelineYears,
+      },
+      prayerFrequency: profile.prayerFrequency,
+      maritalStatus: profile.maritalStatus,
+      sexWithinMarriageOnly: profile.sexWithinMarriageOnly,
+      prompts: profile.prompts,
+      gender: profile.gender,
+      birthDate: profile.birthDate,
+      spirituality: profile.spirituality,
+      convertToFaith: profile.convertToFaith,
+      openToLongDistance: profile.openToLongDistance,
+      educationLevel: profile.educationLevel,
+      profession: profile.profession,
+      personalityTraits: profile.personalityTraits,
+      politicalViews: profile.politicalViews,
+      height: profile.height,
+      drinksAlcohol: profile.drinksAlcohol,
+      smokes: profile.smokes,
+      hasChildren: profile.hasChildren,
+      hobbies: [],
+      education: undefined,
+      occupation: undefined,
+      relationshipStatus: undefined,
+      lookingFor: undefined,
+      lifestyle: [],
+      personality: [],
+      dealBreakers: [],
+      funFacts: [],
+      likedUsers: [],
+      passedUsers: [],
+      matches: [],
+      role: userRole,
+      isMatchmakerVerified: false,
+      matchmakerInfo: undefined,
+    };
+  }, [profile, userRole]);
 
   useEffect(() => {
     if (!currentUser) {
@@ -242,7 +387,8 @@ const ProfileSettings: React.FC = () => {
               height: userData.height || '',
               drinksAlcohol: userData.drinksAlcohol ?? null,
               smokes: userData.smokes ?? null,
-              hasChildren: userData.hasChildren ?? null
+              hasChildren: userData.hasChildren ?? null,
+              prompts: userData.prompts || []
             });
           } else {
             // Keep default profile values
@@ -292,7 +438,8 @@ const ProfileSettings: React.FC = () => {
               height: userData.height || '',
               drinksAlcohol: userData.drinksAlcohol ?? null,
               smokes: userData.smokes ?? null,
-              hasChildren: userData.hasChildren ?? null
+              hasChildren: userData.hasChildren ?? null,
+              prompts: userData.prompts || []
             });
           } else {
             toast({
@@ -352,6 +499,38 @@ const ProfileSettings: React.FC = () => {
     }));
   };
 
+  const prompts = profile.prompts || [];
+  const addPrompt = (question: string) => {
+    const trimmed = question.trim();
+    if (!trimmed) return;
+    setProfile(prev => ({
+      ...prev,
+      prompts: [...(prev.prompts || []), { id: nanoid(), question: trimmed, order: (prev.prompts || []).length }]
+    }));
+    setCustomPromptInput('');
+    setShowCustomPromptInput(false);
+  };
+  const removePrompt = (id: string) => {
+    setProfile(prev => ({
+      ...prev,
+      prompts: (prev.prompts || []).filter(p => p.id !== id).map((p, i) => ({ ...p, order: i }))
+    }));
+  };
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+  const handlePromptsDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldList = [...prompts];
+    const oldIndex = oldList.findIndex(p => p.id === active.id);
+    const newIndex = oldList.findIndex(p => p.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const reordered = arrayMove(oldList, oldIndex, newIndex).map((p, i) => ({ ...p, order: i }));
+    setProfile(prev => ({ ...prev, prompts: reordered }));
+  };
+
   const handleSave = async () => {
     if (!currentUser) return;
 
@@ -389,8 +568,10 @@ const ProfileSettings: React.FC = () => {
       
       if (isDemoMode()) {
         // In demo mode, store in localStorage (include faith fields)
+        const composedName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ').trim();
         const profileData = {
           ...profile,
+          name: composedName || profile.name || '',
           preferences: {
             ...profile.preferences,
             marriageTimelineYears: profile.preferences.marriageTimelineYears
@@ -398,6 +579,7 @@ const ProfileSettings: React.FC = () => {
           updatedAt: new Date()
         };
         localStorage.setItem('demo-user-profile', JSON.stringify(profileData));
+        window.dispatchEvent(new CustomEvent('profile-updated'));
         toast({
           title: "Success",
           description: "Profile updated successfully! (Demo mode)",
@@ -408,8 +590,9 @@ const ProfileSettings: React.FC = () => {
         savePhotosToLocal(currentUser.uid, profile.photos);
         
         // Store profile data with photo URLs and faith/intention fields
+        const composedName = [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ').trim();
         const profileData = {
-          name: profile.name || `${profile.firstName} ${profile.middleName} ${profile.lastName}`.trim(),
+          name: composedName || profile.name || '',
           firstName: profile.firstName,
           middleName: profile.middleName,
           lastName: profile.lastName,
@@ -421,9 +604,10 @@ const ProfileSettings: React.FC = () => {
           preferences: profile.preferences,
           prayerFrequency: profile.prayerFrequency,
           maritalStatus: profile.maritalStatus,
-          sexWithinMarriageOnly: profile.sexWithinMarriageOnly,
-          gender: profile.gender,
-          birthDate: profile.birthDate,
+      sexWithinMarriageOnly: profile.sexWithinMarriageOnly,
+      prompts: profile.prompts ?? [],
+      gender: profile.gender,
+      birthDate: profile.birthDate,
           spirituality: profile.spirituality,
           convertToFaith: profile.convertToFaith,
           openToLongDistance: profile.openToLongDistance,
@@ -526,18 +710,18 @@ const ProfileSettings: React.FC = () => {
             {profile.photos && profile.photos.length > 0 ? (
               <img
                 src={profile.photos[0]}
-                alt={profile.name || 'Profile'}
+                alt={[profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ') || profile.name || 'Profile'}
                 className="w-20 h-20 lg:w-24 lg:h-24 rounded-full object-cover ring-2 ring-primary/20 shrink-0"
               />
             ) : (
               <Avatar className="h-20 w-20 lg:h-24 lg:w-24 rounded-full ring-2 ring-primary/20 shrink-0">
                 <AvatarFallback className="rounded-full bg-gradient-to-br from-primary to-secondary text-primary-foreground text-2xl lg:text-3xl font-bold">
-                  {(profile.name || profile.firstName || '?').charAt(0).toUpperCase()}
+                  {([profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ') || profile.name || '?').charAt(0).toUpperCase()}
                 </AvatarFallback>
               </Avatar>
             )}
             <h1 className="text-xl lg:text-2xl font-bold text-foreground truncate w-full text-center md:text-left">
-              {profile.name || [profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ') || 'Your profile'}
+              {[profile.firstName, profile.middleName, profile.lastName].filter(Boolean).join(' ') || profile.name || 'Your profile'}
             </h1>
           </div>
           <ul className="flex flex-row md:flex-col gap-1 p-1 rounded-xl bg-muted/50 md:bg-muted/30 border border-border md:border-0">
@@ -553,6 +737,20 @@ const ProfileSettings: React.FC = () => {
               >
                 <User className="h-5 w-5 shrink-0" />
                 Edit Profile
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => setSettingsTab('preview')}
+                className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-left text-sm font-medium transition-colors ${
+                  settingsTab === 'preview'
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+              >
+                <Eye className="h-5 w-5 shrink-0" />
+                Preview profile
               </button>
             </li>
             <li>
@@ -606,6 +804,20 @@ const ProfileSettings: React.FC = () => {
                         </button>
                       ))}
                     </div>
+                  </div>
+                  <div>
+                    <h2 className="text-lg font-bold text-foreground mb-2">App tour</h2>
+                    <p className="text-muted-foreground text-sm mb-3">Show the guided tour again to learn how to discover profiles, update preferences, and edit your profile.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAppTourCompleted(false);
+                        window.dispatchEvent(new CustomEvent('app-tour-request'));
+                      }}
+                      className="px-4 py-2.5 rounded-xl text-sm font-medium border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors"
+                    >
+                      Show app tour again
+                    </button>
                   </div>
                 </div>
               </div>
@@ -785,6 +997,72 @@ const ProfileSettings: React.FC = () => {
                   )}
                 </div>
 
+                {/* Profile prompts – questions for others to respond to on your Discover card */}
+                <div className="animate-fade-in-up pt-6 border-t border-border space-y-4" style={{ animationDelay: '0.48s' }}>
+                  <div>
+                    <h3 className="text-lg font-semibold text-foreground mb-1">Profile prompts</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Add questions for others to answer when they see your card in Discover. Drag to reorder.
+                    </p>
+                  </div>
+                  <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handlePromptsDragEnd}>
+                    <SortableContext items={prompts.map(p => p.id)} strategy={verticalListSortingStrategy}>
+                      <div className="space-y-2">
+                        {prompts.sort((a, b) => a.order - b.order).map(p => (
+                          <SortablePromptRow key={p.id} prompt={p} onRemove={() => removePrompt(p.id)} />
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                  <div className="flex flex-wrap gap-2">
+                    {PROMPT_SUGGESTIONS.slice(0, 5).map((q) => (
+                      <button
+                        key={q}
+                        type="button"
+                        onClick={() => addPrompt(q)}
+                        className="px-3 py-2 rounded-xl text-sm font-medium border border-border bg-muted/50 text-foreground hover:bg-muted transition-colors"
+                      >
+                        + {q.slice(0, 35)}{q.length > 35 ? '…' : ''}
+                      </button>
+                    ))}
+                    {!showCustomPromptInput ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCustomPromptInput(true)}
+                        className="px-3 py-2 rounded-xl text-sm font-medium border border-primary/50 bg-primary/5 text-primary hover:bg-primary/10 transition-colors inline-flex items-center gap-1"
+                      >
+                        <Plus className="h-4 w-4" /> Write your own
+                      </button>
+                    ) : (
+                      <div className="flex gap-2 flex-1 min-w-[200px]">
+                        <input
+                          type="text"
+                          value={customPromptInput}
+                          onChange={(e) => setCustomPromptInput(e.target.value)}
+                          onKeyDown={(e) => e.key === 'Enter' && addPrompt(customPromptInput)}
+                          placeholder="Your question..."
+                          className="input-modern flex-1 min-w-0"
+                          autoFocus
+                        />
+                        <button
+                          type="button"
+                          onClick={() => addPrompt(customPromptInput)}
+                          className="px-4 py-2 rounded-xl text-sm font-medium bg-primary text-primary-foreground hover:opacity-90"
+                        >
+                          Add
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => { setShowCustomPromptInput(false); setCustomPromptInput(''); }}
+                          className="px-2 py-2 rounded-xl text-sm text-muted-foreground hover:bg-muted"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
                 {/* More about you – optional, complete later */}
                 <div className="animate-fade-in-up pt-6 border-t border-border space-y-6" style={{ animationDelay: '0.5s' }}>
                   <div>
@@ -804,6 +1082,28 @@ const ProfileSettings: React.FC = () => {
                         <option key={opt} value={opt}>{opt}</option>
                       ))}
                     </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-semibold text-foreground mb-2">
+                      Do you believe sex only belongs within the bonds of marriage?
+                    </label>
+                    <div className="flex gap-3">
+                      {(['Yes', 'No'] as const).map((opt) => (
+                        <button
+                          key={opt}
+                          type="button"
+                          onClick={() => handleInputChange('sexWithinMarriageOnly', opt === 'Yes')}
+                          className={`flex-1 py-2.5 px-4 rounded-xl border text-sm font-medium transition-colors ${
+                            profile.sexWithinMarriageOnly === (opt === 'Yes')
+                              ? 'border-primary bg-primary/10 text-foreground'
+                              : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
+                          }`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div>
@@ -977,7 +1277,7 @@ const ProfileSettings: React.FC = () => {
               </div>
 
             {/* Enhanced Action Buttons */}
-            <div className="flex flex-col space-y-3 mt-10 pt-8 border-t border-border animate-fade-in-up">
+            <div className="flex flex-col mt-10 pt-8 border-t border-border animate-fade-in-up">
               <button
                 onClick={handleSave}
                 disabled={saving}
@@ -995,17 +1295,157 @@ const ProfileSettings: React.FC = () => {
                   '💾 Save Changes'
                 )}
               </button>
-              
-              <button
-                onClick={handleLogout}
-                className="w-full px-6 py-4 border-2 border-destructive/30 text-destructive rounded-xl hover:bg-destructive/10 transition-smooth font-semibold min-h-[52px] focus-visible-modern"
-              >
-                🚪 Logout
-              </button>
             </div>
           </div>
         </div>
             </>
+          )}
+
+          {settingsTab === 'preview' && (
+            <div className="modern-card overflow-hidden animate-fade-in-up">
+              <div className="p-6 lg:p-8 bg-background">
+                {previewUser ? (
+                  <div className="space-y-6">
+                    <div>
+                      <h2 className="text-lg lg:text-xl font-bold text-foreground mb-2">Preview profile</h2>
+                      <p className="text-sm text-muted-foreground">
+                        This is how your profile and Discover card appear to other members based on your saved details.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+                      <div>
+                        <h3 className="text-sm font-semibold text-muted-foreground mb-3">Profile page preview</h3>
+                        <div className="modern-card p-4 bg-background/70">
+                          <div className="flex items-center justify-between mb-3">
+                            <div>
+                              <p className="text-base font-bold text-foreground">
+                                {previewUser.name}
+                              </p>
+                              <p className="text-sm text-muted-foreground flex items-center">
+                                <span className="mr-1">📍</span>
+                                {previewUser.city}
+                              </p>
+                            </div>
+                            <span className="text-lg font-semibold text-primary">
+                              {previewUser.age}
+                            </span>
+                          </div>
+                          {previewUser.bio && (
+                            <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 mb-3">
+                              {previewUser.bio}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-2">
+                            {previewUser.gender && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                {previewUser.gender}
+                              </span>
+                            )}
+                            {previewUser.height && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                {previewUser.height}
+                              </span>
+                            )}
+                            {previewUser.prayerFrequency && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Prays · {previewUser.prayerFrequency}
+                              </span>
+                            )}
+                            {previewUser.maritalStatus && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                {previewUser.maritalStatus}
+                              </span>
+                            )}
+                            {previewUser.sexWithinMarriageOnly === true && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Values Chastity
+                              </span>
+                            )}
+                            {previewUser.spirituality && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                {previewUser.spirituality}
+                              </span>
+                            )}
+                            {previewUser.convertToFaith === true && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Convert to the faith
+                              </span>
+                            )}
+                            {previewUser.openToLongDistance === true && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Open to long-distance
+                              </span>
+                            )}
+                            {previewUser.educationLevel?.map((level) => (
+                              <span
+                                key={level}
+                                className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5"
+                              >
+                                {level}
+                              </span>
+                            ))}
+                            {previewUser.profession && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                {previewUser.profession}
+                              </span>
+                            )}
+                            {previewUser.personalityTraits?.map((trait) => (
+                              <span
+                                key={trait}
+                                className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5"
+                              >
+                                {trait}
+                              </span>
+                            ))}
+                            {previewUser.politicalViews && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Political views · {previewUser.politicalViews}
+                              </span>
+                            )}
+                            {previewUser.drinksAlcohol === false && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Non-drinker
+                              </span>
+                            )}
+                            {previewUser.smokes === false && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Non-smoker
+                              </span>
+                            )}
+                            {previewUser.hasChildren === true && (
+                              <span className="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-medium border border-primary/30 text-foreground bg-primary/5">
+                                Has children
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-semibold text-muted-foreground mb-3">Discover card preview</h3>
+                        <ProfileCard
+                          user={previewUser}
+                          onLike={() => {}}
+                          onPass={() => {}}
+                          loading={false}
+                          isPassed={false}
+                          onExpand={undefined}
+                        />
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          This matches how your card appears in Discover, including name, age, city, photos, and interests.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <h2 className="text-lg lg:text-xl font-bold text-foreground">Preview profile</h2>
+                    <p className="text-sm text-muted-foreground">
+                      Fill in your basic profile details (name, age, city, photos, interests) and save your changes to see a preview.
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
         </main>
       </div>

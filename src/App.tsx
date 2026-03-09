@@ -20,6 +20,8 @@ import Waitlist from './pages/Waitlist';
 import PalettePreview from './pages/Design/PalettePreview';
 import ThemePreview from './pages/Design/ThemePreview';
 import ProfileSettingsLayoutPreview from './pages/Design/ProfileSettingsLayoutPreview';
+import SidebarIconsPreview from './pages/Design/SidebarIconsPreview';
+import TourPreview from './pages/Design/TourPreview';
 import ProfileSetupRevamp from './pages/Onboarding/ProfileSetupRevamp';
 import OnboardingCatholic from './pages/Onboarding/OnboardingCatholic';
 import PreferencesRevamp from './pages/Preferences/PreferencesRevamp';
@@ -73,6 +75,8 @@ function App() {
             <Route path="/palette-preview" element={<PalettePreview />} />
             <Route path="/theme-preview" element={<ThemePreview />} />
             <Route path="/profile-settings-preview" element={<ProfileSettingsLayoutPreview />} />
+            <Route path="/sidebar-icons-preview" element={<SidebarIconsPreview />} />
+            <Route path="/tour-preview" element={<TourPreview />} />
             
             {/* Protected routes */}
             <Route 

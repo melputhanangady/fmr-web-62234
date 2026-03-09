@@ -12,20 +12,20 @@
   --radius-lg: 20px;
 }
 
-/* ========== Theme A: Hyperpop Dark ========== */
+/* ========== Theme A: Hyperpop Dark (original dark theme; text dark gray for readability on dark bg) ========== */
 .theme-preview-wrapper[data-theme="hyperpop-dark"] {
   --background: 220 24% 6%;
-  --foreground: 224 26% 82%;
+  --foreground: 0 0% 75%;
   --card: 222 33% 11%;
-  --card-foreground: 224 26% 82%;
+  --card-foreground: 0 0% 75%;
   --popover: 222 33% 11%;
-  --popover-foreground: 224 26% 82%;
+  --popover-foreground: 0 0% 75%;
   --primary: 263 84% 60%;
   --primary-foreground: 0 0% 100%;
   --secondary: 187 92% 56%;
   --secondary-foreground: 220 24% 6%;
   --muted: 224 30% 18%;
-  --muted-foreground: 224 26% 72%;
+  --muted-foreground: 0 0% 70%;
   --accent: 72 100% 50%;
   --accent-foreground: 220 24% 6%;
   --destructive: 338 100% 65%;
@@ -40,6 +40,26 @@
   --gradient-romantic: linear-gradient(135deg, #7C3AED 0%, #22D3EE 55%, #C6FF00 100%);
   --gradient-subtle: linear-gradient(180deg, #121728 0%, #0F1422 100%);
   --shadow-card: 0 8px 24px rgba(0,0,0,0.35);
+}
+
+/* When Hyperpop Dark is active, override explicit text-black so it's readable on dark bg */
+.theme-preview-wrapper[data-theme="hyperpop-dark"] .text-black,
+html[data-theme="hyperpop-dark"] .text-black {
+  color: hsl(0 0% 75%);
+}
+
+/* Retain black text on the user profile page in Hyperpop Dark */
+.theme-preview-wrapper[data-theme="hyperpop-dark"] .user-profile-page .text-black,
+html[data-theme="hyperpop-dark"] .user-profile-page .text-black {
+  color: black;
+}
+
+/* ProfileCard: black text in Hyperpop Dark (override text-foreground on card content) */
+.theme-preview-wrapper[data-theme="hyperpop-dark"] .profile-card-content,
+.theme-preview-wrapper[data-theme="hyperpop-dark"] .profile-card-content .text-foreground,
+html[data-theme="hyperpop-dark"] .profile-card-content,
+html[data-theme="hyperpop-dark"] .profile-card-content .text-foreground {
+  color: black !important;
 }
 
 /* ========== Theme B: Neo-Brutalist Pop ========== */
@@ -105,17 +125,17 @@
 /* ========== App-wide theme (when user chooses in Profile > Settings) ========== */
 html[data-theme="hyperpop-dark"] {
   --background: 220 24% 6%;
-  --foreground: 224 26% 82%;
+  --foreground: 0 0% 75%;
   --card: 222 33% 11%;
-  --card-foreground: 224 26% 82%;
+  --card-foreground: 0 0% 75%;
   --popover: 222 33% 11%;
-  --popover-foreground: 224 26% 82%;
+  --popover-foreground: 0 0% 75%;
   --primary: 263 84% 60%;
   --primary-foreground: 0 0% 100%;
   --secondary: 187 92% 56%;
   --secondary-foreground: 220 24% 6%;
   --muted: 224 30% 18%;
-  --muted-foreground: 224 26% 72%;
+  --muted-foreground: 0 0% 70%;
   --accent: 72 100% 50%;
   --accent-foreground: 220 24% 6%;
   --destructive: 338 100% 65%;

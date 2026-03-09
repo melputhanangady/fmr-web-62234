@@ -14,13 +14,16 @@ import {
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
 import { isDemoMode } from '../utils/demoMode';
+import { getPromptResponseNotifications } from './promptResponseService';
 
 export interface NotificationData {
   newMatches: number;
   newLikes: number;
+  newPromptResponses: number;
   totalNotifications: number;
   seenMatches: string[];
   seenLikes: string[];
+  promptResponseItems: Array<{ id: string; fromUserId: string; fromUserName: string; promptId: string; createdAt: Date }>;
 }
 
 export interface NotificationListener {
@@ -33,11 +36,14 @@ export interface NotificationListener {
 export const getNotificationCounts = async (userId: string): Promise<NotificationData> => {
   try {
     if (isDemoMode()) {
-      // In demo mode, return mock data
       return {
         newMatches: 0,
         newLikes: 0,
-        totalNotifications: 0
+        newPromptResponses: 0,
+        totalNotifications: 0,
+        seenMatches: [],
+        seenLikes: [],
+        promptResponseItems: []
       };
     }
 
@@ -49,7 +55,11 @@ export const getNotificationCounts = async (userId: string): Promise<Notificatio
       return {
         newMatches: 0,
         newLikes: 0,
-        totalNotifications: 0
+        newPromptResponses: 0,
+        totalNotifications: 0,
+        seenMatches: [],
+        seenLikes: [],
+        promptResponseItems: []
       };
     }
 
@@ -89,12 +99,17 @@ export const getNotificationCounts = async (userId: string): Promise<Notificatio
       }
     }
 
+    const promptResponseItems = await getPromptResponseNotifications(userId);
+    const newPromptResponses = promptResponseItems.length;
+
     return {
       newMatches: newMatches.length,
       newLikes,
-      totalNotifications: newMatches.length + newLikes,
+      newPromptResponses,
+      totalNotifications: newMatches.length + newLikes + newPromptResponses,
       seenMatches,
-      seenLikes
+      seenLikes,
+      promptResponseItems
     };
     
   } catch (error) {
@@ -102,7 +117,11 @@ export const getNotificationCounts = async (userId: string): Promise<Notificatio
     return {
       newMatches: 0,
       newLikes: 0,
-      totalNotifications: 0
+      newPromptResponses: 0,
+      totalNotifications: 0,
+      seenMatches: [],
+      seenLikes: [],
+      promptResponseItems: []
     };
   }
 };
@@ -127,9 +146,10 @@ export const subscribeToNotifications = (
     if (userDoc.exists()) {
       const userData = userDoc.data();
       const matches = userData.matches || [];
-      const likedUsers = userData.likedUsers || [];
+      const seenMatches = userData.seenMatches || [];
+      const seenLikes = userData.seenLikes || [];
+      const newMatches = matches.filter((matchId: string) => !seenMatches.includes(matchId));
       
-      // Get new likes count
       let newLikes = 0;
       try {
         const usersRef = collection(db, 'users');
@@ -139,23 +159,31 @@ export const subscribeToNotifications = (
         for (const likedByDoc of likedBySnapshot.docs) {
           const likedByData = likedByDoc.data();
           const likedByMatches = likedByData.matches || [];
-          
-          const hasMatch = matches.some((matchId: string) => 
-            likedByMatches.includes(matchId)
-          );
-          
-          if (!hasMatch) {
-            newLikes++;
-          }
+          const likedByUserId = likedByDoc.id;
+          const hasMatch = matches.some((matchId: string) => likedByMatches.includes(matchId));
+          const hasBeenSeen = seenLikes.includes(likedByUserId);
+          if (!hasMatch && !hasBeenSeen) newLikes++;
         }
       } catch (error) {
         console.error('Error calculating new likes:', error);
       }
 
+      let promptResponseItems: NotificationData['promptResponseItems'] = [];
+      try {
+        promptResponseItems = await getPromptResponseNotifications(userId);
+      } catch (error) {
+        console.error('Error fetching prompt response notifications:', error);
+      }
+      const newPromptResponses = promptResponseItems.length;
+
       const notifications: NotificationData = {
-        newMatches: matches.length,
+        newMatches: newMatches.length,
         newLikes,
-        totalNotifications: matches.length + newLikes
+        newPromptResponses,
+        totalNotifications: newMatches.length + newLikes + newPromptResponses,
+        seenMatches,
+        seenLikes,
+        promptResponseItems
       };
 
       callback(notifications);
@@ -163,7 +191,11 @@ export const subscribeToNotifications = (
       callback({
         newMatches: 0,
         newLikes: 0,
-        totalNotifications: 0
+        newPromptResponses: 0,
+        totalNotifications: 0,
+        seenMatches: [],
+        seenLikes: [],
+        promptResponseItems: []
       });
     }
   });

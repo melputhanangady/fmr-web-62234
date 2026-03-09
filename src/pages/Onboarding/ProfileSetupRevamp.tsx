@@ -18,7 +18,6 @@ import { InputSanitizer } from '../../utils/sanitizer';
 import {
   TOTAL_STEPS,
   GENDER_OPTIONS,
-  PRAYER_FREQUENCY_OPTIONS,
   MARITAL_STATUS_OPTIONS,
   MARRIAGE_TIMELINE_OPTIONS,
   CITIES,
@@ -66,22 +65,16 @@ const ProfileSetupRevamp: React.FC = () => {
       if (!data.city?.trim()) errs.push('City is required');
     }
     if (s === 5) {
-      if (!data.prayerFrequency) errs.push('Please select an option');
-    }
-    if (s === 6) {
       if (!data.maritalStatus) errs.push('Please select your marital status');
     }
-    if (s === 7) {
-      if (data.sexWithinMarriageOnly === null) errs.push('Please select Yes or No');
-    }
-    if (s === 8) {
+    if (s === 6) {
       if (data.photos.length < PHOTOS_MIN) errs.push(`Please upload at least ${PHOTOS_MIN} photos`);
     }
-    if (s === 9) {
+    if (s === 7) {
       if (data.interests.length < INTERESTS_MIN) errs.push(`Pick at least ${INTERESTS_MIN} interests`);
       if (data.interests.length > INTERESTS_MAX) errs.push(`Pick at most ${INTERESTS_MAX} interests`);
     }
-    if (s === 10) {
+    if (s === 8) {
       if (!data.marriageTimeline) errs.push('Please select when you intend to get married');
     }
     return errs;
@@ -93,7 +86,7 @@ const ProfileSetupRevamp: React.FC = () => {
       setStep(1);
       return;
     }
-    if (step >= 1 && step <= 10) {
+    if (step >= 1 && step <= 8) {
       const errs = validateStep(step);
       if (errs.length > 0) {
         toast({ title: 'Validation', description: errs[0], variant: 'destructive' });
@@ -119,7 +112,7 @@ const ProfileSetupRevamp: React.FC = () => {
     }
 
     const errs = validateStep(1).length ? validateStep(1) : [];
-    [2, 3, 4, 5, 6, 7, 8, 9, 10].forEach((s) => errs.push(...validateStep(s)));
+    [2, 3, 4, 5, 6, 7, 8].forEach((s) => errs.push(...validateStep(s)));
     if (errs.length > 0) {
       toast({ title: 'Validation', description: errs[0], variant: 'destructive' });
       return;
@@ -357,26 +350,6 @@ const ProfileSetupRevamp: React.FC = () => {
 
           {step === 5 && (
             <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">How often do you pray?</h2>
-              <div className="space-y-2">
-                {PRAYER_FREQUENCY_OPTIONS.map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => update({ prayerFrequency: opt })}
-                    className={`w-full text-left px-4 py-3 rounded-xl border transition-colors ${
-                      data.prayerFrequency === opt ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
-                    }`}
-                  >
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 6 && (
-            <div className="space-y-5">
               <h2 className="text-xl font-semibold text-foreground">What&apos;s your marital status?</h2>
               <div className="space-y-2">
                 {MARITAL_STATUS_OPTIONS.map((opt) => (
@@ -395,30 +368,7 @@ const ProfileSetupRevamp: React.FC = () => {
             </div>
           )}
 
-          {step === 7 && (
-            <div className="space-y-5">
-              <h2 className="text-xl font-semibold text-foreground">
-                Do you believe that sex belongs solely within the bonds of marriage?
-              </h2>
-              <div className="flex gap-4">
-                {(['Yes', 'No'] as const).map((opt) => (
-                  <button
-                    key={opt}
-                    type="button"
-                    onClick={() => update({ sexWithinMarriageOnly: opt === 'Yes' })}
-                    className={`flex-1 px-4 py-3 rounded-xl border transition-colors flex items-center justify-center gap-2 ${
-                      data.sexWithinMarriageOnly === (opt === 'Yes') ? 'border-primary bg-primary/10 text-foreground' : 'border-border bg-muted/50 text-muted-foreground hover:bg-muted'
-                    }`}
-                  >
-                    {(opt === 'Yes' && data.sexWithinMarriageOnly === true) || (opt === 'No' && data.sexWithinMarriageOnly === false) ? '✓ ' : ''}
-                    {opt}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {step === 8 && (
+          {step === 6 && (
             <div className="space-y-5">
               <h2 className="text-xl font-semibold text-foreground">Upload photos</h2>
               <p className="text-sm text-muted-foreground">
@@ -438,7 +388,7 @@ const ProfileSetupRevamp: React.FC = () => {
             </div>
           )}
 
-          {step === 9 && (
+          {step === 7 && (
             <div className="space-y-5">
               <h2 className="text-xl font-semibold text-foreground">What are your interests?</h2>
               <p className="text-sm text-muted-foreground">
@@ -470,7 +420,7 @@ const ProfileSetupRevamp: React.FC = () => {
             </div>
           )}
 
-          {step === 10 && (
+          {step === 8 && (
             <div className="space-y-5">
               <h2 className="text-xl font-semibold text-foreground">When do you intend to get married?</h2>
               <div className="grid grid-cols-2 gap-2">
@@ -510,7 +460,7 @@ const ProfileSetupRevamp: React.FC = () => {
             <button
               type="button"
               onClick={handleNext}
-              disabled={step >= 1 && step <= 10 && validateStep(step).length > 0}
+              disabled={step >= 1 && step <= 8 && validateStep(step).length > 0}
               className="flex-1 py-3 px-4 rounded-xl bg-primary text-primary-foreground font-medium hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {step === TOTAL_STEPS - 1 ? (loading ? 'Saving…' : 'Continue to Discover') : step === 0 ? 'I agree' : 'Continue'}

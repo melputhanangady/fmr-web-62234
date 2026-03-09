@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { getNotificationCounts, subscribeToNotifications, markAllNotificationsAsSeen, type NotificationData } from '../services/notificationService';
-import { Bell, Heart, Users } from 'lucide-react';
+import { Bell, Heart, Users, MessageCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -13,7 +13,11 @@ const NotificationIcon: React.FC = () => {
   const [notifications, setNotifications] = useState<NotificationData>({
     newMatches: 0,
     newLikes: 0,
-    totalNotifications: 0
+    newPromptResponses: 0,
+    totalNotifications: 0,
+    seenMatches: [],
+    seenLikes: [],
+    promptResponseItems: []
   });
   const [isOpen, setIsOpen] = useState(false);
 
@@ -49,10 +53,9 @@ const NotificationIcon: React.FC = () => {
     };
   }, [currentUser?.uid]);
 
-  const handleNotificationClick = async (type: 'matches' | 'likes') => {
+  const handleNotificationClick = async (type: 'matches' | 'likes' | 'promptResponses') => {
     setIsOpen(false);
     
-    // Mark all notifications as seen when user clicks on any notification
     if (currentUser?.uid) {
       try {
         await markAllNotificationsAsSeen(currentUser.uid);
@@ -144,6 +147,47 @@ const NotificationIcon: React.FC = () => {
                 </Badge>
               )}
             </div>
+
+            {/* Prompt responses */}
+            {notifications.newPromptResponses > 0 && (
+              <div 
+                className="flex items-center space-x-3 p-3 rounded-lg hover:bg-gray-50 cursor-pointer transition-colors"
+                onClick={() => handleNotificationClick('promptResponses')}
+              >
+                <div className="flex-shrink-0">
+                  <MessageCircle className="h-5 w-5 text-amber-500" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">
+                    Prompt responses
+                  </p>
+                  <p className="text-sm text-gray-500">
+                    {notifications.newPromptResponses} response{notifications.newPromptResponses !== 1 ? 's' : ''} to your prompt{notifications.newPromptResponses !== 1 ? 's' : ''}
+                  </p>
+                </div>
+                <Badge variant="destructive" className="ml-2">
+                  {notifications.newPromptResponses}
+                </Badge>
+              </div>
+            )}
+            {notifications.promptResponseItems.length > 0 && (
+              <div className="space-y-2 border-t pt-2">
+                {notifications.promptResponseItems.slice(0, 3).map((item) => (
+                  <div
+                    key={item.id}
+                    className="p-2 rounded-lg bg-amber-50 border border-amber-100 text-left"
+                    onClick={() => handleNotificationClick('promptResponses')}
+                  >
+                    <p className="text-xs font-medium text-amber-900">
+                      {item.fromUserName} responded to your prompt.
+                    </p>
+                    <p className="text-xs text-amber-700 mt-0.5">
+                      You can view this message only if you match with them.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {notifications.totalNotifications === 0 && (

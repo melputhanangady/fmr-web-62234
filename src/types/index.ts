@@ -1,5 +1,22 @@
 export type UserRole = 'regular' | 'matchmaker' | 'admin';
 
+export interface ProfilePrompt {
+  id: string;
+  question: string;
+  order: number;
+}
+
+export interface PromptResponse {
+  id?: string;
+  responderId: string;
+  promptOwnerId: string;
+  promptId: string;
+  responseText: string;
+  createdAt: Date;
+  matchId?: string;
+  migrated?: boolean;
+}
+
 export interface User {
   id: string;
   name: string;
@@ -47,6 +64,7 @@ export interface User {
   likedUsers: string[];
   passedUsers: string[];
   matches: string[];
+  prompts?: ProfilePrompt[];
   // Role and verification
   role: UserRole;
   isMatchmakerVerified?: boolean;

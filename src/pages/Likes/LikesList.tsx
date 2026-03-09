@@ -283,15 +283,15 @@ const LikesList: React.FC = () => {
                 <div className="p-5 flex flex-col flex-grow">
                   <div className="flex items-start justify-between mb-3">
                     <div className="flex-1">
-                      <h3 className="font-bold text-lg text-foreground mb-1">{user.name}</h3>
-                      <div className="flex items-center text-muted-foreground text-sm">
+                      <h3 className="font-bold text-lg text-black mb-1">{user.name}</h3>
+                      <div className="flex items-center text-black text-sm">
                         <MapPin className="h-4 w-4 mr-1.5 text-primary" />
                         <span className="font-medium">{user.city}</span>
                       </div>
                     </div>
                   </div>
 
-                  <p className="text-foreground text-sm mb-4 line-clamp-2 leading-relaxed">
+                  <p className="text-black text-sm mb-4 line-clamp-2 leading-relaxed">
                     {user.bio}
                   </p>
 
@@ -303,13 +303,13 @@ const LikesList: React.FC = () => {
                           <Badge 
                             key={idx} 
                             variant="outline" 
-                            className="text-xs px-2 py-0.5 border-primary/30 text-foreground hover:bg-primary/5 transition-smooth"
+                            className="text-xs px-2 py-0.5 border-primary/30 text-black hover:bg-primary/5 transition-smooth"
                           >
                             {interest}
                           </Badge>
                         ))}
                         {user.interests.length > 3 && (
-                          <Badge variant="outline" className="text-xs px-2 py-0.5 border-border text-muted-foreground">
+                          <Badge variant="outline" className="text-xs px-2 py-0.5 border-border text-black">
                             +{user.interests.length - 3} more
                           </Badge>
                         )}
@@ -331,7 +331,7 @@ const LikesList: React.FC = () => {
                       variant="ghost"
                       size="sm"
                       onClick={() => handleRemoveLike(user.id)}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-xl transition-smooth focus-visible-modern min-h-[40px]"
+                      className="text-black hover:text-destructive hover:bg-destructive/10 rounded-xl transition-smooth focus-visible-modern min-h-[40px]"
                     >
                       Remove
                     </Button>

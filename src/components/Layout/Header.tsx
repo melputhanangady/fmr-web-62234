@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { doc, getDoc } from 'firebase/firestore';
+import { doc, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -23,82 +23,83 @@ const Header: React.FC = () => {
   const [isMatchMaker, setIsMatchMaker] = useState<boolean>(false);
 
   useEffect(() => {
-    const fetchUserData = async (userId: string) => {
-      
-      if (!userId) {
+    const applyUserData = (userData: Record<string, unknown> | null) => {
+      if (!userData) {
         setUserName('');
         setFirstName('');
         setUserPhoto('');
-        return;
-      }
-
-      try {
-        if (isDemoMode()) {
-          // In demo mode, get data from localStorage
-          const demoProfile = localStorage.getItem('demo-user-profile');
-          if (demoProfile) {
-            const userData = JSON.parse(demoProfile);
-            setUserName(userData.name || 'User');
-            setFirstName(userData.firstName || userData.name?.split(' ')[0] || 'User');
-            setUserPhoto(userData.photos?.[0] || '');
-            setIsAdminUser(userData.role === 'admin');
-            setIsMatchMaker(userData.role === 'matchmaker');
-          } else {
-            setUserName('User');
-            setFirstName('User');
-            setUserPhoto('');
-            setIsAdminUser(false);
-            setIsMatchMaker(false);
-          }
-        } else {
-          // In production mode, get data from Firestore
-          const userDoc = await getDoc(doc(db, 'users', userId));
-          if (userDoc.exists()) {
-            const userData = userDoc.data();
-            setUserName(userData.name || 'User');
-            setFirstName(userData.firstName || userData.name?.split(' ')[0] || 'User');
-            setUserPhoto(userData.photos?.[0] || '');
-            // Use role from the document we already fetched (no second network call)
-            setIsAdminUser(userData.role === 'admin');
-            setIsMatchMaker(userData.role === 'matchmaker');
-          } else {
-            setUserName('User');
-            setFirstName('User');
-            setUserPhoto('');
-            setIsAdminUser(false);
-            setIsMatchMaker(false);
-          }
-        }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
-        setUserName('User');
-        setFirstName('User');
-        setUserPhoto('');
         setIsAdminUser(false);
         setIsMatchMaker(false);
+        return;
+      }
+      setUserName((userData.name as string) || 'User');
+      setFirstName((userData.firstName as string) || (userData.name as string)?.split(' ')[0] || 'User');
+      setUserPhoto((userData.photos as string[])?.[0] || '');
+      setIsAdminUser(userData.role === 'admin');
+      setIsMatchMaker(userData.role === 'matchmaker');
+    };
+
+    const fetchDemoUserData = () => {
+      const demoProfile = localStorage.getItem('demo-user-profile');
+      if (demoProfile) {
+        try {
+          applyUserData(JSON.parse(demoProfile));
+        } catch {
+          applyUserData(null);
+        }
+      } else {
+        applyUserData(null);
       }
     };
 
-    // Listen to auth state changes directly
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (user) {
-        fetchUserData(user.uid);
-      } else {
+    let unsubscribeFirestore: (() => void) | undefined;
+
+    const unsubscribeAuth = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        unsubscribeFirestore?.();
+        unsubscribeFirestore = undefined;
         setUserName('');
         setFirstName('');
         setUserPhoto('');
         setIsAdminUser(false);
         setIsMatchMaker(false);
+        return;
       }
+      const userId = user.uid;
+      if (isDemoMode()) {
+        fetchDemoUserData();
+        return;
+      }
+      // Subscribe to user document so name/photo updates when profile is saved
+      unsubscribeFirestore = onSnapshot(doc(db, 'users', userId), (snap) => {
+        if (snap.exists()) {
+          applyUserData(snap.data());
+        } else {
+          applyUserData(null);
+        }
+      }, (err) => {
+        console.error('Error subscribing to user data:', err);
+        setUserName('User');
+        setFirstName('User');
+        setUserPhoto('');
+      });
     });
 
-    // Also fetch for current user if available
-    if (currentUser?.uid) {
-      fetchUserData(currentUser.uid);
+    if (currentUser?.uid && isDemoMode()) {
+      fetchDemoUserData();
     }
 
-    return () => unsubscribe();
-  }, []); // Empty dependency array since we're using onAuthStateChanged
+    const onProfileUpdated = () => {
+      if (isDemoMode() && currentUser?.uid) fetchDemoUserData();
+    };
+    window.addEventListener('profile-updated', onProfileUpdated);
+
+    return () => {
+      unsubscribeAuth();
+      unsubscribeFirestore?.();
+      window.removeEventListener('profile-updated', onProfileUpdated);
+    };
+  }, [currentUser?.uid]);
 
   const handleLogout = async () => {
     try {

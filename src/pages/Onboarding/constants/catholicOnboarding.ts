@@ -4,7 +4,7 @@
 
 export const STORAGE_KEY = 'onboarding-catholic-preview';
 
-export const TOTAL_STEPS = 12; // 0 Welcome .. 11 Done (includes Gender after Birth Date)
+export const TOTAL_STEPS = 10; // 0 Welcome .. 9 Done (prayer & chastity moved to profile settings)
 
 export const GENDER_OPTIONS = ['Male', 'Female'] as const;
 export type Gender = typeof GENDER_OPTIONS[number];

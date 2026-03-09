@@ -47,6 +47,38 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "promptResponses",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "responderId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "promptOwnerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "migrated",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "promptResponses",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "promptOwnerId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "migrated",
+          "order": "ASCENDING"
+        }
+      ]
     }
   ],
   "fieldOverrides": []

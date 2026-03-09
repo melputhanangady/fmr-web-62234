@@ -307,9 +307,28 @@ const ChatRoom: React.FC = () => {
                         </button>
                       </div>
                     </div>
-                  ) : (
+                  ) : (() => {
+                    const promptReplyIndex = message.text.indexOf(' Re: ');
+                    const isPromptReply = promptReplyIndex > -1;
+                    const question = isPromptReply ? message.text.slice(0, promptReplyIndex).trim() : '';
+                    const answer = isPromptReply ? message.text.slice(promptReplyIndex + 5).trim() : message.text;
+
+                    return (
                     <>
-                      <p className="text-sm">{message.text}</p>
+                      {isPromptReply ? (
+                        <div className="space-y-2">
+                          <p className="text-sm font-semibold">{question}</p>
+                          <div className={`rounded-xl px-3 py-2.5 text-sm ${
+                            message.senderId === currentUser?.uid
+                              ? 'bg-white/20 border border-white/30 text-white'
+                              : 'bg-gray-50 border border-gray-200 text-gray-900'
+                          }`}>
+                            {answer}
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="text-sm">{message.text}</p>
+                      )}
                       {message.isEdited && (
                         <p className={`text-xs mt-1 ${
                           message.senderId === currentUser?.uid
@@ -338,7 +357,8 @@ const ChatRoom: React.FC = () => {
                         )}
                       </div>
                     </>
-                  )}
+                    );
+                  })()}
                 </div>
               </div>
             );

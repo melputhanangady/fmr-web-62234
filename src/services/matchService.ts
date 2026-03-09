@@ -11,6 +11,7 @@ import {
   arrayRemove 
 } from 'firebase/firestore';
 import { db } from '../config/firebase';
+import { migratePromptResponsesToMatch } from './promptResponseService';
 import type { User, Match } from '../types';
 import { rateLimiter } from '../utils/rateLimiter';
 import { validateUserId } from '../utils/validation';
@@ -209,6 +210,12 @@ export const createMatch = async (userId1: string, userId2: string): Promise<str
     } catch (error) {
       console.error('Error adding match to user2:', error);
       throw error;
+    }
+
+    try {
+      await migratePromptResponsesToMatch(matchRef.id, userId1, userId2);
+    } catch (migrateError) {
+      console.error('Error migrating prompt responses to match:', migrateError);
     }
 
     return matchRef.id;

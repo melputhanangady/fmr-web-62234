@@ -4,6 +4,7 @@ import { doc, getDoc } from 'firebase/firestore';
 import { useAuth } from '../../contexts/AuthContext';
 import { db } from '../../config/firebase';
 import { getPotentialMatches, likeUser, passUser } from '../../services/matchService';
+import { submitPromptResponse } from '../../services/promptResponseService';
 import type { User } from '../../types';
 import { isDemoMode } from '../../utils/demoMode';
 import { getDemoUsers } from '../../utils/demoUsers';
@@ -267,6 +268,13 @@ const DiscoverQueue: React.FC = () => {
   const handleKeyPress = useCallback((event: KeyboardEvent) => {
     if (actionLoading) return;
 
+    const target = event.target as Node;
+    const isInputField =
+      target instanceof HTMLInputElement ||
+      target instanceof HTMLTextAreaElement ||
+      (target instanceof HTMLElement && target.isContentEditable);
+    if (isInputField) return;
+
     if (event.key.toLowerCase() === 'l') {
       handleLike();
     } else if (event.key.toLowerCase() === 'j') {
@@ -457,6 +465,28 @@ const DiscoverQueue: React.FC = () => {
                       loading={actionLoading}
                       onExpand={handleExpandProfile}
                       isPassed={passedUsers.includes(currentUserProfile.id)}
+                      currentUserId={currentUser?.uid}
+                      onPromptResponse={async (promptId, responseText, questionText) => {
+                        if (!currentUser?.uid) return;
+                        const result = await submitPromptResponse(
+                          currentUser.uid,
+                          currentUserProfile.id,
+                          promptId,
+                          responseText,
+                          questionText
+                        );
+                        if (!result.success) {
+                          toast.error(result.error);
+                          return;
+                        }
+                        if (result.isMatch) {
+                          toast.success('Sent! You can see it in your chat.');
+                        } else {
+                          toast.success(
+                            `${currentUserProfile.name} will see your response only if you match.`
+                          );
+                        }
+                      }}
                     />
                   </div>
                 </div>

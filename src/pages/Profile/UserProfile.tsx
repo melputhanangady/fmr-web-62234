@@ -237,7 +237,7 @@ const UserProfile: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen gradient-subtle">
+    <div className="user-profile-page min-h-screen gradient-subtle">
       {/* Modern Header */}
       <div className="bg-background/95 backdrop-blur-md border-b border-border shadow-modern sticky top-0 z-40 animate-fade-in-down">
         <div className="max-w-4xl mx-auto px-4 py-4">
@@ -404,10 +404,10 @@ const UserProfile: React.FC = () => {
               <div className="flex items-start justify-between mb-6">
                 <div className="flex-1">
                   <div className="flex items-center space-x-3 mb-3">
-                    <h2 className="text-2xl lg:text-3xl font-bold text-foreground">{user.name}</h2>
+                    <h2 className="text-2xl lg:text-3xl font-bold text-black">{user.name}</h2>
                     <VerificationBadge isVerified={user.isMatchmakerVerified} />
                   </div>
-                  <div className="flex items-center text-muted-foreground">
+                  <div className="flex items-center text-black">
                     <MapPin className="h-4 w-4 mr-2 text-primary" />
                     <span className="font-medium">{user.city}</span>
                   </div>
@@ -422,27 +422,27 @@ const UserProfile: React.FC = () => {
                 <div className="space-y-4">
                   <div className="flex flex-wrap gap-2">
                     {user.gender && (
-                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                         {user.gender}
                       </Badge>
                     )}
                     {user.height && (
-                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                         {user.height}
                       </Badge>
                     )}
                     {user.prayerFrequency && (
-                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                         Prays · {user.prayerFrequency}
                       </Badge>
                     )}
                     {user.maritalStatus && (
-                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                         {user.maritalStatus}
                       </Badge>
                     )}
                     {user.sexWithinMarriageOnly === true && (
-                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                      <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                         Values Chastity
                       </Badge>
                     )}
@@ -457,18 +457,27 @@ const UserProfile: React.FC = () => {
             {/* Bio – separate card, italic for a conversational feel */}
             {user.bio && (
               <div className="modern-card p-6 lg:p-8">
-                <p className="text-foreground text-base leading-relaxed italic">
+                <p className="text-black text-base leading-relaxed italic">
                   {user.bio}
                 </p>
               </div>
             )}
 
             {/* More about you – chips from optional profile fields (height is in first block) */}
-            {(user.spirituality || user.convertToFaith === true || user.openToLongDistance === true ||
-              (user.educationLevel && user.educationLevel.length > 0) || user.education || user.profession || user.occupation ||
-              (user.personalityTraits && user.personalityTraits.length > 0) || user.politicalViews ||
-              user.relationshipStatus || user.lookingFor ||
-              user.drinksAlcohol != null || user.smokes != null || user.hasChildren != null) && (
+            {(user.spirituality ||
+              user.convertToFaith === true ||
+              user.openToLongDistance === true ||
+              (user.educationLevel && user.educationLevel.length > 0) ||
+              user.education ||
+              user.profession ||
+              user.occupation ||
+              (user.personalityTraits && user.personalityTraits.length > 0) ||
+              user.politicalViews ||
+              user.relationshipStatus ||
+              user.lookingFor ||
+              user.drinksAlcohol === false ||
+              user.smokes === false ||
+              user.hasChildren === true) && (
               <div className="modern-card p-6 lg:p-8">
                 <h3 className="text-xl font-bold text-foreground mb-4 flex items-center">
                   <div className="w-1 h-6 bg-gradient-to-b from-primary to-secondary rounded-full mr-3"></div>
@@ -476,88 +485,73 @@ const UserProfile: React.FC = () => {
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   {user.spirituality && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.spirituality}
                     </Badge>
                   )}
                   {user.convertToFaith === true && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Convert to the faith
                     </Badge>
                   )}
                   {user.openToLongDistance === true && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Open to long-distance
                     </Badge>
                   )}
                   {user.educationLevel?.map((level, i) => (
-                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {level}
                     </Badge>
                   ))}
                   {!user.educationLevel?.length && user.education && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.education}
                     </Badge>
                   )}
                   {user.profession && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.profession}
                     </Badge>
                   )}
                   {!user.profession && user.occupation && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.occupation}
                     </Badge>
                   )}
                   {user.relationshipStatus && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.relationshipStatus}
                     </Badge>
                   )}
                   {user.lookingFor && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {user.lookingFor}
                     </Badge>
                   )}
                   {user.personalityTraits?.map((trait, i) => (
-                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge key={i} variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       {trait}
                     </Badge>
                   ))}
                   {user.politicalViews && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Political views · {user.politicalViews}
                     </Badge>
                   )}
-                  {user.drinksAlcohol === true && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
-                      Drinks alcohol
-                    </Badge>
-                  )}
                   {user.drinksAlcohol === false && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Doesn&apos;t drink
                     </Badge>
                   )}
-                  {user.smokes === true && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
-                      Smokes
-                    </Badge>
-                  )}
                   {user.smokes === false && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Non-smoker
                     </Badge>
                   )}
                   {user.hasChildren === true && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium bg-primary/5">
+                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium bg-primary/5">
                       Has children
-                    </Badge>
-                  )}
-                  {user.hasChildren === false && (
-                    <Badge variant="outline" className="text-sm px-3 py-1.5 rounded-xl border-muted-foreground/30 text-muted-foreground font-medium bg-muted/30">
-                      No children
                     </Badge>
                   )}
                 </div>
@@ -576,7 +570,7 @@ const UserProfile: React.FC = () => {
                     <Badge 
                       key={index} 
                       variant="outline" 
-                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium hover:bg-primary/5 transition-smooth"
+                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium hover:bg-primary/5 transition-smooth"
                       style={{ animationDelay: `${index * 0.03}s` }}
                     >
                       {hobby}
@@ -598,7 +592,7 @@ const UserProfile: React.FC = () => {
                     <Badge 
                       key={index} 
                       variant="outline" 
-                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium hover:bg-primary/5 transition-smooth"
+                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium hover:bg-primary/5 transition-smooth"
                       style={{ animationDelay: `${index * 0.03}s` }}
                     >
                       {interest}
@@ -631,18 +625,22 @@ const UserProfile: React.FC = () => {
             )}
 
             {/* Personality */}
-            {user.personality && user.personality.length > 0 && (
+            {(user.personalityTraits && user.personalityTraits.length > 0) ||
+            (user.personality && user.personality.length > 0) ? (
               <div className="modern-card p-6 lg:p-8">
                 <h3 className="text-xl font-bold text-foreground mb-4 flex items-center">
                   <div className="w-1 h-6 bg-gradient-to-b from-primary to-secondary rounded-full mr-3"></div>
                   Personality
                 </h3>
                 <div className="flex flex-wrap gap-2">
-                  {user.personality.map((trait, index) => (
+                  {(user.personalityTraits && user.personalityTraits.length > 0
+                    ? user.personalityTraits
+                    : user.personality || []
+                  ).map((trait, index) => (
                     <Badge 
                       key={index} 
                       variant="outline" 
-                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-foreground font-medium hover:bg-primary/5 transition-smooth"
+                      className="text-sm px-3 py-1.5 rounded-xl border-primary/30 text-black font-medium hover:bg-primary/5 transition-smooth"
                       style={{ animationDelay: `${index * 0.03}s` }}
                     >
                       {trait}
@@ -650,7 +648,7 @@ const UserProfile: React.FC = () => {
                   ))}
                 </div>
               </div>
-            )}
+            ) : null}
 
             {/* Fun Facts */}
             {user.funFacts && user.funFacts.length > 0 && (

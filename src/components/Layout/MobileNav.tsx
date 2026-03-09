@@ -1,5 +1,6 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { Search, Heart, UserPlus, UserX, SlidersHorizontal, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
@@ -9,13 +10,13 @@ const MobileNav: React.FC = () => {
   const unreadCount = useUnreadMessages();
 
   const navItems = [
-    { path: '/discover', label: 'Discover', icon: '🔍' },
-    { path: '/matches', label: 'Matches', icon: '💕', showBadge: true },
-    { path: '/likes', label: 'Likes', icon: '❤️' },
-    { path: '/liked-by', label: 'Liked By', icon: '💖' },
-    { path: '/passed', label: 'Passed', icon: '👎' },
-    { path: '/preferences', label: 'Preferences', icon: '⚙️' },
-    { path: '/profile', label: 'Profile', icon: '👤' }
+    { path: '/discover', label: 'Discover', Icon: Search, tourId: 'discover' },
+    { path: '/matches', label: 'Matches', Icon: Heart, showBadge: true, tourId: 'matches' },
+    { path: '/likes', label: 'Likes', Icon: Heart, tourId: 'likes' },
+    { path: '/liked-by', label: 'Liked By', Icon: UserPlus },
+    { path: '/passed', label: 'Passed', Icon: UserX },
+    { path: '/preferences', label: 'Preferences', Icon: SlidersHorizontal, tourId: 'preferences' },
+    { path: '/profile', label: 'Profile', Icon: User, tourId: 'profile' },
   ];
 
   const isActive = (path: string) => location.pathname === path;
@@ -34,8 +35,8 @@ const MobileNav: React.FC = () => {
                 isActive(item.path) && "bg-primary text-primary-foreground"
               )}
             >
-              <Link to={item.path}>
-                <span className="text-2xl mb-1">{item.icon}</span>
+              <Link to={item.path} data-tour={item.tourId ?? undefined}>
+                <item.Icon className="h-6 w-6 mb-1 shrink-0" />
                 <span className="text-xs font-medium">{item.label}</span>
                 {item.showBadge && unreadCount > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-4 w-4 flex items-center justify-center font-bold">

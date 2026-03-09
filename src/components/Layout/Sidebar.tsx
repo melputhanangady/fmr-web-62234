@@ -1,22 +1,22 @@
 import React from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
+import { Search, Heart, UserPlus, UserX, SlidersHorizontal, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { useUnreadMessages } from '../../hooks/useUnreadMessages';
 
 const Sidebar: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
   const unreadCount = useUnreadMessages();
 
   const navItems = [
-    { path: '/discover', label: 'Discover', icon: '🔍' },
-    { path: '/matches', label: 'Matches', icon: '💕', showBadge: true },
-    { path: '/likes', label: 'Likes', icon: '❤️' },
-    { path: '/liked-by', label: 'Liked By', icon: '💖' },
-    { path: '/passed', label: 'Passed', icon: '👎' },
-    { path: '/preferences', label: 'Preferences', icon: '⚙️' },
-    { path: '/profile', label: 'Profile', icon: '👤' }
+    { path: '/discover', label: 'Discover', Icon: Search, tourId: 'discover' },
+    { path: '/matches', label: 'Matches', Icon: Heart, showBadge: true, tourId: 'matches' },
+    { path: '/likes', label: 'Likes', Icon: Heart, tourId: 'likes' },
+    { path: '/liked-by', label: 'Liked By', Icon: UserPlus },
+    { path: '/passed', label: 'Passed', Icon: UserX },
+    { path: '/preferences', label: 'Preferences', Icon: SlidersHorizontal, tourId: 'preferences' },
+    { path: '/profile', label: 'Profile', Icon: User, tourId: 'profile' },
   ];
 
   const isActive = (path: string) => location.pathname === path;
@@ -38,13 +38,11 @@ const Sidebar: React.FC = () => {
                 "focus-visible-modern"
               )}
             >
-              <Link to={item.path} className="flex items-center w-full">
-                <span className={cn(
-                  "text-xl mr-3 transition-transform duration-300",
+              <Link to={item.path} className="flex items-center w-full" data-tour={item.tourId ?? undefined}>
+                <item.Icon className={cn(
+                  "h-5 w-5 shrink-0 mr-3 transition-transform duration-300",
                   isActive(item.path) && "scale-110"
-                )}>
-                  {item.icon}
-                </span>
+                )} />
                 <span className="font-medium">{item.label}</span>
                 {item.showBadge && unreadCount > 0 && (
                   <span className="badge-unread absolute -top-1 -right-1 text-xs rounded-full h-5 w-5 flex items-center justify-center font-bold shadow-modern animate-scale-in">
